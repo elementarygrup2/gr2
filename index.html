@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#07060d">
+<title>GR2 · Lefke Avrupa Üniversitesi</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,400;0,600;0,700;1,600;1,700;1,800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- Arka plan: zıt yönlerde ilerleyen sarı / kırmızı neon -->
+<div class="bg" aria-hidden="true">
+  <span class="blob b-y"></span>
+  <span class="blob b-r"></span>
+  <span class="rail rail-top"></span>
+  <span class="rail rail-bot"></span>
+</div>
+
+<!-- Açılışta oturum kontrol edilirken görünür -->
+<div id="boot" class="boot"><div class="boot-dot"></div><p>Yükleniyor…</p></div>
+
+<!-- ===================== GİRİŞ EKRANI ===================== -->
+<main id="loginView" class="login" hidden>
+  <div class="login-inner">
+    <p class="badge">Lefke Avrupa Üniversitesi · GR2</p>
+
+    <h1 class="hero neon-italic"><span class="w">Hoş geldin</span> <span class="y">EUL</span><span class="r">'LU</span></h1>
+    <p class="sub">Grup 2 sınıf platformu</p>
+
+    <div class="roles">
+      <button class="role-btn" data-role="student" type="button">
+        <span class="ico">🎓</span><span>Öğrenci Girişi</span>
+      </button>
+      <button class="role-btn" data-role="teacher" type="button">
+        <span class="ico">👩‍🏫</span><span>Öğretmen Girişi</span>
+      </button>
+    </div>
+    <p id="loginMsg" class="err login-msg" role="alert"></p>
+
+    <!-- Öğrenci girişi -->
+    <section id="studentBox" class="box student" hidden>
+      <div class="notice">
+        <p><strong>Sevgili öğrenciler,</strong> web sitesinin kurucusu zaten hepiniz adına hesap oluşturdu. Kayıt olmanıza gerek yok.</p>
+      </div>
+
+      <p class="rule">Lütfen adınızı ve soyadınızı küçük harflerle, boşluksuz şekilde ve Türkçe karakterler kullanarak yazınız.</p>
+      <p class="rule warn-line"><strong>Önemli uyarı:</strong> Eğer iki isminiz varsa lütfen iki adınızı birden yazınız; yoksa hesabınıza giriş yapamazsınız.</p>
+
+      <div class="example" aria-label="Örnek">
+        <div class="ex bad"><s>kayrauçaner</s><i aria-label="yanlış">✖</i></div>
+        <div class="ex good"><span>kayraberenuçaner</span><i aria-label="doğru">✔</i></div>
+      </div>
+
+      <form id="studentForm" autocomplete="off" novalidate>
+        <div class="field">
+          <label for="nameInput">Ad ve soyad</label>
+          <input id="nameInput" type="text" placeholder="kayraberenuçaner"
+                 autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="next">
+          <p class="hint" id="nameHint">Küçük harf · boşluksuz · Türkçe karakter (ç ğ ı ö ş ü) · rakam yok</p>
+        </div>
+        <div class="field">
+          <label for="noInput">Öğrenci numarası / şifre</label>
+          <div class="pw-wrap">
+            <input id="noInput" class="has-eye" type="password" inputmode="numeric" maxlength="8" placeholder="2612XXXX"
+                   autocomplete="off" enterkeyhint="go">
+            <button id="eyeBtn" class="eye" type="button" aria-label="Göster / gizle">👁</button>
+          </div>
+          <p class="hint">İlk girişte 8 haneli öğrenci numaranı yaz (örnek: 2612XXXX, ilk dört hane herkeste 2612). Şifreni belirledikten sonra buraya 6 haneli şifreni yaz.</p>
+        </div>
+        <p class="err" role="alert"></p>
+        <button class="btn" type="submit" data-label="Giriş yap">Giriş yap</button>
+      </form>
+    </section>
+
+    <!-- Öğretmen girişi -->
+    <section id="teacherBox" class="box teacher" hidden>
+      <h2 class="hello neon-italic"><span class="w">Hoş geldiniz</span> <span class="r">Dear Teacher</span></h2>
+      <div class="notice">
+        <p>Dear Teacher, geliştiricimiz zaten adınıza hesap oluşturdu. WhatsApp üzerinden <strong>username</strong> ve <strong>password</strong> talep edip giriş yapabilirsiniz.</p>
+      </div>
+
+      <form id="teacherForm" autocomplete="off" novalidate>
+        <div class="field">
+          <label for="tUser">Username</label>
+          <input id="tUser" type="text" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false">
+        </div>
+        <div class="field">
+          <label for="tPass">Password</label>
+          <input id="tPass" type="password" autocomplete="current-password">
+        </div>
+        <p class="err" role="alert"></p>
+        <button class="btn" type="submit" data-label="Log in">Log in</button>
+      </form>
+    </section>
+  </div>
+</main>
+
+<!-- ===================== İLK GİRİŞ: ŞİFRE BELİRLEME ===================== -->
+<main id="pwView" class="login" hidden>
+  <div class="login-inner">
+    <p class="badge">Lefke Avrupa Üniversitesi · GR2</p>
+    <h1 class="hero sm neon-italic"><span class="w">Hoş geldin</span> <span class="r" id="pwName"></span></h1>
+
+    <section class="box student">
+      <div class="notice">
+        <p><strong>Şifreni belirle.</strong> İlk girişin olduğu için rakamlardan oluşan, 6 haneli kendi şifreni seçmen gerekiyor. Bundan sonra öğrenci numaran yerine bu şifreyle gireceksin. Şifreni kimseyle paylaşma.</p>
+      </div>
+      <form id="pwForm" autocomplete="off" novalidate>
+        <div class="field">
+          <label for="pwNew">Yeni şifre (6 rakam)</label>
+          <input id="pwNew" type="password" inputmode="numeric" maxlength="6" autocomplete="new-password" placeholder="••••••">
+        </div>
+        <div class="field">
+          <label for="pwNew2">Şifre tekrar</label>
+          <input id="pwNew2" type="password" inputmode="numeric" maxlength="6" autocomplete="new-password" placeholder="••••••">
+        </div>
+        <p class="err" role="alert"></p>
+        <button class="btn" type="submit" data-label="Şifremi kaydet">Şifremi kaydet</button>
+        <button id="pwCancel" class="btn ghost" type="button">Vazgeç ve çık</button>
+      </form>
+    </section>
+  </div>
+</main>
+
+<!-- ===================== UYGULAMA (giriş sonrası) ===================== -->
+<div id="appView" class="app" hidden>
+  <header class="topbar">
+    <button id="burger" class="burger" type="button" aria-label="Menüyü aç" aria-expanded="false"><span></span><span></span><span></span></button>
+    <div id="topTitle" class="top-title">GR2</div>
+    <div id="chip" class="chip"></div>
+    <button id="topLogout" class="top-logout" type="button">Çıkış</button>
+  </header>
+
+  <div id="scrim" class="scrim"></div>
+  <aside id="sidebar" class="sidebar" aria-label="Paneller">
+    <div class="side-head">
+      <div class="brand"><span class="y">G</span><span class="r">R2</span></div>
+      <div class="side-sub">Lefke Avrupa Üniversitesi</div>
+    </div>
+    <nav id="menu" class="menu"></nav>
+    <div class="side-foot">
+      <button id="logoutBtn" class="logout" type="button">Çıkış yap / Log out</button>
+    </div>
+  </aside>
+
+  <main id="content" class="main"></main>
+</div>
+
+<div id="toast" class="toast" role="status"></div>
+
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+<script src="firebase-config.js"></script>
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

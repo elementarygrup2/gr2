@@ -1,0 +1,24 @@
+// =====================================================
+// GR2 - Ortak veriler ve yardımcılar
+// (Öğrenci/öğretmen bilgileri artık burada DEĞİL, Firebase'de tutuluyor.)
+// =====================================================
+
+// Firebase girişi e-posta ister; öğrenci/öğretmen adından sahte bir e-posta üretiyoruz.
+var EMAIL_DOMAIN = '@gr2.sinif';
+var TR_MAP = { 'ç': 'c', 'ğ': 'g', 'ı': 'i', 'ö': 'o', 'ş': 's', 'ü': 'u' };
+function toAscii(s) { return s.replace(/[çğıöşü]/g, function (c) { return TR_MAP[c]; }); }
+function emailFor(loginName) { return toAscii(loginName) + EMAIL_DOMAIN; }
+
+// ---- Paneller ----
+// teacherOnly: sadece öğretmen kullanabilir (İngilizce isimli)
+// Türkçe isimli paneller: öğretmen kilit açıp kapatabilir
+var PANELS = [
+  { key: "odevlerim",    title: "Ödevlerim",     icon: "📚", teacherOnly: false },
+  { key: "kisaetk",      title: "Kısa Etkinlik", icon: "⚡", teacherOnly: false },
+  { key: "sohbet",       title: "Sohbet",        icon: "💬", teacherOnly: false },
+  { key: "create-asg",   title: "Creating Assignments", icon: "📝", teacherOnly: true },
+  { key: "asg-analysis", title: "Assignment Analysis",  icon: "📊", teacherOnly: true },
+  { key: "create-evt",   title: "Create Short Event",   icon: "🎯", teacherOnly: true },
+  { key: "evt-analysis", title: "Short Event Analysis", icon: "📈", teacherOnly: true },
+  { key: "reports",      title: "Reports",       icon: "🚩", teacherOnly: true }
+];

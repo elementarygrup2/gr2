@@ -1,0 +1,43 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    // Öğretmen mi? (users/{uid} belgesindeki role alanına bakar)
+    function isTeacher() {
+      return signedIn()
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'teacher';
+    }
+
+    // Geliştirici hesabı (setup.html'deki kullanıcı adıyla aynı olmalı)
+    function isAdmin() {
+      return signedIn() && request.auth.token.email == 'gelistirici@gr2.sinif';
+    }
+
+    // Kullanıcı belgeleri
+    match /users/{uid} {
+      // Herkes sadece kendi belgesini okur, öğretmen hepsini okur
+      allow read: if signedIn() && (request.auth.uid == uid || isTeacher());
+      // Hesap oluşturma/silme sadece geliştirici
+      allow create, delete: if isAdmin();
+      // Güncelleme: geliştirici her şeyi, öğrenci sadece kendi pwSet alanını false -> true yapabilir
+      allow update: if isAdmin()
+        || (request.auth.uid == uid
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['pwSet'])
+            && request.resource.data.pwSet == true);
+    }
+
+    // Panel kilitleri: herkes okur, sadece öğretmen değiştirir
+    match /settings/{docId} {
+      allow read: if signedIn();
+      allow write: if isTeacher();
+    }
+
+    // Diğer her şey kapalıdır. Sonraki aşamalarda (ödev, etkinlik, sohbet)
+    // bu dosyaya yeni kurallar eklenecek.
+  }
+}
