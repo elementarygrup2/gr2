@@ -18,26 +18,99 @@ service cloud.firestore {
       return signedIn() && request.auth.token.email == 'gelistirici@gr2.sinif';
     }
 
-    // Kullanıcı belgeleri
+    // ---------------- Kullanıcılar ----------------
     match /users/{uid} {
-      // Herkes sadece kendi belgesini okur, öğretmen hepsini okur
       allow read: if signedIn() && (request.auth.uid == uid || isTeacher());
-      // Hesap oluşturma/silme sadece geliştirici
       allow create, delete: if isAdmin();
-      // Güncelleme: geliştirici her şeyi, öğrenci sadece kendi pwSet alanını false -> true yapabilir
+      // Geliştirici her şeyi; öğrenci sadece kendi pwSet alanını false -> true yapabilir
       allow update: if isAdmin()
         || (request.auth.uid == uid
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['pwSet'])
             && request.resource.data.pwSet == true);
     }
 
-    // Panel kilitleri: herkes okur, sadece öğretmen değiştirir
+    // ---------------- Panel kilitleri ----------------
     match /settings/{docId} {
       allow read: if signedIn();
       allow write: if isTeacher();
     }
 
-    // Diğer her şey kapalıdır. Sonraki aşamalarda (ödev, etkinlik, sohbet)
+    // ---------------- Sunucu saati eşitleme ----------------
+    // Herkes sadece kendi belgesine, sadece sunucu zamanını yazabilir.
+    match /clocks/{uid} {
+      allow read: if signedIn() && request.auth.uid == uid;
+      allow create, update: if signedIn() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['t'])
+        && request.resource.data.t == request.time;
+    }
+
+    // ---------------- Ödevler ----------------
+    // Ödev bilgisi (sorusuz). Öğrenci sadece yayınlanmış olanları görür, taslakları göremez.
+    match /assignments/{aid} {
+      allow read: if signedIn() && (isTeacher() || resource.data.status == 'published');
+      allow create: if isTeacher();
+      // Yayınlanan ödev düzenlenemez; sadece (süre bittikten sonra) "cevapları yayınla" yapılabilir
+      allow update: if isTeacher() && (
+        resource.data.status == 'draft'
+        || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['answersPublished', 'answersPublishedAt'])
+            && request.resource.data.answersPublished == true
+            && request.time.toMillis() >= resource.data.deadlineMs + resource.data.durationMin * 60000));
+      allow delete: if isTeacher();
+    }
+
+    // Sorular: öğrenci ancak "Başla"ya basıp kendi çözüm belgesi oluşunca okuyabilir
+    match /assignmentQuestions/{aid} {
+      allow read: if signedIn() && (isTeacher()
+        || exists(/databases/$(database)/documents/attempts/$(aid + '_' + request.auth.uid)));
+      allow create, update: if isTeacher()
+        && (!exists(/databases/$(database)/documents/assignments/$(aid))
+            || get(/databases/$(database)/documents/assignments/$(aid)).data.status == 'draft');
+      allow delete: if isTeacher();
+    }
+
+    // Doğru cevaplar: öğrenciye sadece öğretmen "cevapları yayınla" deyince ve ödeve girmişse açılır
+    match /assignmentKeys/{aid} {
+      allow read: if signedIn() && (isTeacher()
+        || (get(/databases/$(database)/documents/assignments/$(aid)).data.answersPublished == true
+            && exists(/databases/$(database)/documents/attempts/$(aid + '_' + request.auth.uid))));
+      allow create, update: if isTeacher()
+        && (!exists(/databases/$(database)/documents/assignments/$(aid))
+            || get(/databases/$(database)/documents/assignments/$(aid)).data.status == 'draft');
+      allow delete: if isTeacher();
+    }
+
+    // Öğrenci çözümleri. Belge kimliği: {ödevId}_{öğrenciUid}
+    match /attempts/{attemptId} {
+      // Tek belge okuma (belge henüz yoksa da hata vermesin diye resource == null serbest)
+      allow get: if signedIn() && (isTeacher() || resource == null || resource.data.uid == request.auth.uid);
+      // Liste sorguları: öğrenci sadece kendi uid'siyle sorgulayabilir
+      allow list: if signedIn() && (isTeacher() || resource.data.uid == request.auth.uid);
+
+      // Başlatma: ödev yayınlanmış ve bitiş tarihi (sunucu saatine göre) geçmemiş olmalı
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['aid', 'uid', 'startedAt', 'answers', 'answerSec', 'spentSec'])
+        && request.resource.data.uid == request.auth.uid
+        && attemptId == request.resource.data.aid + '_' + request.auth.uid
+        && request.resource.data.startedAt == request.time
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'student'
+        && get(/databases/$(database)/documents/assignments/$(request.resource.data.aid)).data.status == 'published'
+        && request.time.toMillis() < get(/databases/$(database)/documents/assignments/$(request.resource.data.aid)).data.deadlineMs
+        && request.resource.data.answers.size() == get(/databases/$(database)/documents/assignments/$(request.resource.data.aid)).data.numQuestions;
+
+      // Cevap kaydetme / teslim: sadece kendi belgesi, teslim edilmemişse, süre (+30 sn tolerans) dolmadan
+      allow update: if signedIn()
+        && resource.data.uid == request.auth.uid
+        && !('submittedAt' in resource.data)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['answers', 'answerSec', 'spentSec', 'submittedAt', 'submitReason'])
+        && (!('submittedAt' in request.resource.data) || request.resource.data.submittedAt == request.time)
+        && request.time.toMillis() <= resource.data.startedAt.toMillis()
+             + get(/databases/$(database)/documents/assignments/$(resource.data.aid)).data.durationMin * 60000
+             + 30000;
+
+      allow delete: if isTeacher();
+    }
+
+    // Diğer her şey kapalıdır. Sonraki aşamalarda (etkinlik, sohbet)
     // bu dosyaya yeni kurallar eklenecek.
   }
 }

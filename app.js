@@ -26,6 +26,12 @@
   var locks = {};                // { panelKey: true }  true = kilitli
   var unsubLocks = null;
   var current = null;            // açık panel
+  var activePanel = null;        // açık panelin nesnesi ({ destroy })
+
+  function destroyPanel() {
+    if (activePanel && activePanel.destroy) { try { activePanel.destroy(); } catch (e) { console.warn(e); } }
+    activePanel = null;
+  }
   var lastLoginPassword = null;  // sadece bellekte, ilk giriş şifre kontrolü için
   var loginNotice = '';
 
@@ -182,6 +188,7 @@
   function route(fu) {
     var seq = ++routeSeq;
     stopLocks();
+    destroyPanel();
     if (!fu) {
       user = null; current = null; locks = {};
       closeMenu();
@@ -220,9 +227,11 @@
   function startLocks() {
     stopLocks();
     unsubLocks = db.collection('settings').doc('panelLocks').onSnapshot(function (s) {
+      var before = current ? !!locks[current] : false;
       locks = s.exists ? (s.data() || {}) : {};
       buildMenu();
-      if (current && !isT()) renderPanel(current);   // öğrencide kilit anında yansısın
+      // Açık panelin kilit durumu değiştiyse öğrencide anında yansısın (sınav sırasında gereksiz yenileme olmasın)
+      if (current && !isT() && !!locks[current] !== before) renderPanel(current);
     }, function (e) { console.warn('Kilitler okunamadı', e); });
   }
   function stopLocks() { if (unsubLocks) { unsubLocks(); unsubLocks = null; } }
@@ -238,6 +247,8 @@
   function enterApp() {
     $('#chip').textContent = (isT() ? 'Teacher · ' : 'Öğrenci · ') + user.ad;
     current = null;
+    destroyPanel();
+    GR2.syncClock(db, user.uid);   // sunucu saatiyle eşitle (süreler buna göre işler)
     show('appView');
     buildMenu();
     renderHome();
@@ -329,6 +340,7 @@
 
   function openPanel(key) {
     if (!PANELS.some(function (x) { return x.key === key; })) return;
+    if (key === current && activePanel) { closeMenu(); return; }   // zaten açık (ör. sınav sürerken sıfırlanmasın)
     current = key;
     buildMenu();
     closeMenu();
@@ -338,11 +350,25 @@
   function renderPanel(key) {
     var p = PANELS.find(function (x) { return x.key === key; });
     if (!p) return;
+    destroyPanel();
     if (!isT() && p.teacherOnly) {
       return setContent(p.title, lockScreen('Kilitli', 'Bu bölüm yalnızca öğretmenler içindir.'));
     }
     if (!isT() && locks[p.key]) {
       return setContent(p.title, lockScreen('Bakımda', 'Bu bölüm şu anda kilitli. Öğretmenin açtığında kullanabilirsin.'));
+    }
+    // Gerçek içeriği olan paneller (common.js / assignments.js içinde tanımlı)
+    var mod = window.GR2 && GR2.panels && GR2.panels[key];
+    if (mod) {
+      var host = el('div', 'panel-host');
+      setContent(p.title, host);
+      try {
+        activePanel = mod(host, { db: db, auth: auth, user: user, isT: isT(), toast: toast });
+      } catch (e) {
+        console.error(e);
+        host.appendChild(el('div', 'empty', 'Bu bölüm yüklenemedi. Sayfayı yenilemeyi dene. (' + (e && e.message) + ')'));
+      }
+      return;
     }
     var card = el('div', 'card');
     card.appendChild(el('h2', 'neon-italic y', p.title));
