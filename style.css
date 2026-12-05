@@ -242,9 +242,9 @@ html{color-scheme:dark}
 .acard .btn.inline{margin-top:2px}
 
 /* Editör */
-.card-top{display:flex;gap:12px;align-items:flex-start;margin-bottom:14px}
-.card-top-t{flex:1;min-width:0}
-.card-top-t h2{margin:0;font-size:clamp(1.2rem,4.5vw,1.7rem);word-break:break-word}
+.card-top{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start;margin-bottom:14px}
+.card-top-t{flex:1 1 150px;min-width:0}
+.card-top-t h2{margin:0;font-size:clamp(1.2rem,4.5vw,1.7rem);overflow-wrap:break-word}
 .steps{font-size:.78rem;color:var(--mut);margin-top:2px}
 .chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
 .chipx{font-size:.76rem;padding:4px 11px;border-radius:99px;border:1px solid var(--line);color:var(--mut);background:rgba(255,255,255,.03)}
@@ -325,3 +325,74 @@ html{color-scheme:dark}
   .arow-act{width:100%}
   .arow-act .sbtn{flex:1}
 }
+
+/* =====================================================
+   4. aşama: ödev analizi
+   ===================================================== */
+.pick-card{display:block;width:100%;text-align:left;font:inherit;color:inherit;cursor:pointer;transition:border-color .2s,box-shadow .2s}
+.pick-card:hover{border-color:var(--y);box-shadow:0 0 18px -8px var(--y-glow)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:14px 0}
+.stat{padding:12px 14px;border-radius:14px;background:rgba(255,255,255,.04);border:1px solid var(--line)}
+.stat-v{font-size:1.25rem;font-weight:800;color:var(--y);text-shadow:0 0 10px var(--y-glow)}
+.stat-l{font-size:.74rem;color:var(--mut);margin-top:2px}
+.bigbtns{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:6px}
+.bigbtn{font:inherit;font-weight:700;font-size:1rem;color:var(--txt);cursor:pointer;padding:22px 12px;border-radius:16px;background:var(--panel);border:1px solid var(--line);transition:.2s}
+.bigbtn:first-child:hover{border-color:var(--y);box-shadow:0 0 20px -6px var(--y-glow)}
+.bigbtn:last-child:hover{border-color:var(--r);box-shadow:0 0 20px -6px var(--r-glow)}
+.pub-box{margin-top:20px;padding-top:14px;border-top:1px dashed var(--line)}
+.pub-box .btn{margin-top:8px}
+
+/* sıralı liste satırları */
+.rrow{display:flex;align-items:center;gap:12px;width:100%;margin-top:8px;padding:12px 14px;border-radius:14px;text-align:left;font:inherit;color:var(--txt);background:rgba(255,255,255,.04);border:1px solid var(--line)}
+button.rrow{cursor:pointer;transition:border-color .2s}
+button.rrow:hover{border-color:var(--y)}
+.rrow.muted{opacity:.6}
+.rrow .rk,.who-row .rk{flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-size:.8rem;font-weight:700;background:rgba(255,225,77,.12);color:var(--y)}
+.rrow .nm,.who-row .nm{flex:1;min-width:0;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rrow .sc{font-weight:800;color:var(--y)}
+.rrow .tm,.who-row .tm{font-size:.82rem;color:var(--mut);white-space:nowrap}
+
+/* öğrenci detayı */
+.sd-q{margin-top:12px;padding:14px 16px;border-radius:16px;border:1px solid var(--line)}
+.sd-q.ok{background:rgba(61,255,154,.08);border-color:rgba(61,255,154,.4)}
+.sd-q.bad{background:rgba(255,51,85,.08);border-color:rgba(255,51,85,.45)}
+.sd-q.ok .res-mark{color:#9dffcc}.sd-q.bad .res-mark{color:#ff8da0}
+.sd-opts{display:grid;gap:8px;margin-top:10px}
+.sd-opt{display:flex;align-items:center;gap:12px;padding:8px 10px;border-radius:12px;background:rgba(0,0,0,.22);border:1px solid transparent}
+.sd-opt.pick{border-color:rgba(255,255,255,.35)}
+.sd-q.bad .sd-opt.right{border-color:var(--r);box-shadow:0 0 0 1px var(--r)}
+.sd-q.ok .sd-opt.right{border-color:#3dff9a}
+.bubble.sm{width:30px;height:30px;font-size:.8rem}
+.tag{flex:none;font-size:.7rem;font-weight:700;padding:3px 9px;border-radius:99px;background:rgba(255,255,255,.1);color:#e6e1f5}
+.tag.right-tag{background:rgba(255,51,85,.2);color:#ffb3c0}
+.sd-meta{margin-top:10px;font-size:.8rem;color:var(--mut)}
+
+/* soru analizi */
+.mini-wrap{position:relative;flex:none}
+.mini{position:absolute;right:0;top:calc(100% + 6px);z-index:15;min-width:210px;padding:6px;border-radius:14px;background:#0f0c1d;border:1px solid var(--line);box-shadow:0 14px 40px -12px rgba(0,0,0,.8)}
+.mini-item{display:block;width:100%;text-align:left;font:inherit;font-size:.88rem;color:var(--txt);cursor:pointer;padding:10px 12px;border-radius:10px;background:none;border:0}
+.mini-item:hover{background:rgba(255,255,255,.06)}
+.mini-item.on{color:var(--y);background:rgba(255,225,77,.08);font-weight:700}
+.qa{margin-top:12px;padding:14px 16px;border-radius:16px;background:rgba(255,255,255,.04);border:1px solid var(--line)}
+.qa-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+.qa-no{font-weight:800;color:var(--r);text-shadow:0 0 10px var(--r-glow)}
+.qa-rate{font-size:.78rem;font-weight:700;color:var(--y)}
+.qa-ans{margin-top:6px;font-size:.88rem;color:#9dffcc}
+.dist{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
+.dbar{font-size:.78rem;padding:4px 10px;border-radius:99px;background:rgba(255,255,255,.06);border:1px solid var(--line);color:var(--mut)}
+.dbar.right{color:#9dffcc;border-color:rgba(61,255,154,.5);background:rgba(61,255,154,.08)}
+.dbar.blank{color:#ffb86b;border-color:rgba(255,184,107,.5)}
+.qa-who{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap;margin-top:4px;font-size:.88rem}
+.qa-who-t{color:var(--mut);min-width:92px}
+.mut{color:var(--mut);font-size:.82rem}
+.tick{color:#3dff9a;font-weight:800}.cross{color:var(--r);font-weight:800}
+.qa-btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.qa-btns .sbtn.on{border-color:var(--y);color:var(--y)}
+.who-panel{margin-top:10px;padding:10px 12px;border-radius:14px;border:1px solid var(--line);background:rgba(0,0,0,.25)}
+.who-panel.ok{border-color:rgba(61,255,154,.4)}
+.who-panel.bad{border-color:rgba(255,51,85,.45)}
+.who-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;font-size:.85rem}
+.who-x{font:inherit;font-size:.9rem;color:var(--txt);cursor:pointer;width:30px;height:30px;border-radius:50%;background:rgba(255,255,255,.06);border:1px solid var(--line)}
+.who-x:hover{border-color:var(--r);color:var(--r)}
+.who-row{display:flex;align-items:center;gap:10px;padding:6px 0;border-top:1px solid rgba(255,255,255,.06)}
+@media (max-width:480px){.bigbtns{grid-template-columns:1fr}.qa-who-t{min-width:80px}.card-top .mini-wrap{order:3;flex:1 1 100%;display:flex;justify-content:flex-end}.card-top>.sbtn:last-child{margin-left:auto}}
