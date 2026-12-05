@@ -1,1 +1,231 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>GR2 · Kurulum (tek seferlik)</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,400;0,600;0,700;1,700;1,800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<style>
+  .wrap{position:relative;z-index:1;max-width:760px;margin:0 auto;padding:28px 16px 80px}
+  .wrap h1{font-size:clamp(1.6rem,6vw,2.4rem);margin-bottom:6px}
+  .step{margin-top:18px}
+  .step h2{font-size:1.1rem;margin-bottom:10px;font-style:italic}
+  .step p.d{color:var(--mut);font-size:.88rem;margin-bottom:8px}
+  .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .row .field{margin-top:8px}
+  .btns{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+  .btns .btn{margin-top:0;width:auto;flex:1;min-width:150px}
+  textarea{width:100%;min-height:200px;font:inherit;font-size:.9rem;color:var(--txt);background:rgba(0,0,0,.35);border:1px solid var(--line);border-radius:12px;padding:12px;outline:none;font-family:ui-monospace,Menlo,Consolas,monospace}
+  textarea:focus{border-color:var(--y)}
+  #log{margin-top:14px;max-height:320px;overflow:auto;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.8rem;background:rgba(0,0,0,.4);border:1px solid var(--line);border-radius:12px;padding:10px 12px;white-space:pre-wrap}
+  #log .ok{color:#9dffcc} #log .er{color:#ff8da0} #log .in{color:var(--y)}
+  .who{font-size:.85rem;color:var(--mut);margin-bottom:6px}
+  .warnbox{margin-top:14px;padding:12px 14px;border-radius:12px;border:1px solid rgba(255,51,85,.5);background:rgba(255,51,85,.08);font-size:.88rem;color:#ffd2da}
+</style>
+</head>
+<body>
+<div class="bg" aria-hidden="true"><span class="blob b-y"></span><span class="blob b-r"></span><span class="rail rail-top"></span><span class="rail rail-bot"></span></div>
 
+<div class="wrap">
+  <h1 class="neon-italic"><span class="y">GR2</span> <span class="r">Kurulum</span></h1>
+  <p class="who" id="who">Giriş yapılmadı</p>
+  <div class="warnbox">Bu sayfa tek seferliktir. Hesaplar açıldıktan sonra <b>setup.html dosyasını GitHub'dan sil</b>.</div>
+
+  <!-- 1 -->
+  <section class="box student step">
+    <h2 class="y">1) Geliştirici hesabı</h2>
+    <p class="d">Kullanıcı adı: <code>gelistirici</code> (güvenlik kurallarında bu ada bağlı). İlk seferde "Oluştur", sonraki seferlerde "Giriş yap" kullan. Şifre en az 6 karakter.</p>
+    <div class="field"><label for="aPass">Geliştirici şifresi</label><input id="aPass" type="password" autocomplete="off"></div>
+    <div class="btns">
+      <button class="btn" id="aCreate" type="button">Oluştur</button>
+      <button class="btn ghost" id="aLogin" type="button">Giriş yap</button>
+    </div>
+  </section>
+
+  <!-- 2 -->
+  <section class="box teacher step" id="step2" hidden>
+    <h2 class="r">2) Öğretmen hesabı (Pembe Hoca)</h2>
+    <div class="row">
+      <div class="field"><label for="pUser">Kullanıcı adı</label><input id="pUser" value="pembe" autocapitalize="none"></div>
+      <div class="field"><label for="pAd">Ekranda görünen ad</label><input id="pAd" value="Pembe Hoca"></div>
+    </div>
+    <div class="field"><label for="pPass">Şifre (en az 6 karakter)</label><input id="pPass" type="text" autocomplete="off"></div>
+    <div class="btns"><button class="btn" id="pCreate" type="button">Öğretmen hesabını oluştur</button></div>
+  </section>
+
+  <!-- 3 -->
+  <section class="box student step" id="step3" hidden>
+    <h2 class="y">3) Öğrenci hesapları</h2>
+    <p class="d">Her satıra bir öğrenci: <code>Ad Soyad ; 8 haneli numara</code> (Excel'den iki sütunu yapıştırabilirsin). Ad soyadı doğru büyük harfle ve Türkçe karakterle yaz, hoş geldin yazısında böyle görünür. Giriş adı otomatik üretilir (küçük harf, boşluksuz). İstersen üçüncü sütuna giriş adını elle yazabilirsin.</p>
+    <textarea id="sList" spellcheck="false" placeholder="Kayra Beren Uçaner ; 26120001&#10;Ayşe Yılmaz ; 26120002"></textarea>
+    <div class="btns">
+      <button class="btn ghost" id="sDemo" type="button">Demo liste yaz (1. Öğrenci … 69. Öğrenci)</button>
+      <button class="btn ghost" id="sCheck" type="button">Listeyi kontrol et</button>
+      <button class="btn" id="sRun" type="button">Hesapları oluştur</button>
+    </div>
+  </section>
+
+  <div id="log" hidden></div>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+<script src="firebase-config.js"></script>
+<script src="data.js"></script>
+<script>
+(function () {
+  'use strict';
+  var $ = function (s) { return document.querySelector(s); };
+  var ADMIN_USER = 'gelistirici';
+  var ADMIN_EMAIL = ADMIN_USER + EMAIL_DOMAIN;
+
+  if (!auth || !db) { alert('Firebase yüklenemedi. İnternetini kontrol et. Ayrıca bu sayfa dosya olarak değil, GitHub Pages gibi bir web adresinden açılmalı.'); return; }
+
+  // İkinci bir bağlantı: yeni hesap açarken geliştirici oturumu kapanmasın diye
+  var sApp = firebase.initializeApp(firebaseConfig, 'secondary');
+  var sAuth = sApp.auth();
+
+  var logEl = $('#log');
+  function log(msg, cls) {
+    logEl.hidden = false;
+    var d = document.createElement('div');
+    if (cls) d.className = cls;
+    d.textContent = msg;
+    logEl.appendChild(d);
+    logEl.scrollTop = logEl.scrollHeight;
+  }
+  function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+  function errText(e) { return (e && (e.code || e.message)) || String(e); }
+
+  auth.onAuthStateChanged(function (u) {
+    var ok = !!u && u.email === ADMIN_EMAIL;
+    $('#who').textContent = ok ? 'Giriş yapıldı: ' + u.email : 'Giriş yapılmadı';
+    $('#step2').hidden = !ok;
+    $('#step3').hidden = !ok;
+  });
+
+  // ---- 1) Geliştirici ----
+  $('#aCreate').addEventListener('click', function () {
+    var p = $('#aPass').value;
+    if (p.length < 6) return log('Şifre en az 6 karakter olmalı.', 'er');
+    auth.createUserWithEmailAndPassword(ADMIN_EMAIL, p).then(function (c) {
+      return db.collection('users').doc(c.user.uid).set({
+        role: 'teacher', ad: 'Geliştirici', loginName: ADMIN_USER, pwSet: true,
+        createdAt: firebase.firestore.FieldValue.serverTimestamp()
+      });
+    }).then(function () { log('Geliştirici hesabı oluşturuldu.', 'ok'); })
+      .catch(function (e) {
+        log('Geliştirici hesabı oluşturulamadı: ' + errText(e) + (errText(e) === 'auth/email-already-in-use' ? ' (hesap zaten var, "Giriş yap"a bas)' : ''), 'er');
+      });
+  });
+  $('#aLogin').addEventListener('click', function () {
+    auth.signInWithEmailAndPassword(ADMIN_EMAIL, $('#aPass').value)
+      .then(function () { log('Giriş yapıldı.', 'ok'); })
+      .catch(function (e) { log('Giriş başarısız: ' + errText(e), 'er'); });
+  });
+
+  // ---- Ortak: hesap + belge oluştur ----
+  function createAccount(email, pass, data) {
+    return sAuth.createUserWithEmailAndPassword(email, pass).then(function (c) {
+      var uid = c.user.uid;
+      data.createdAt = firebase.firestore.FieldValue.serverTimestamp();
+      return db.collection('users').doc(uid).set(data).then(function () {
+        // Sohbet için herkese açık isim rehberi (numara/şifre içermez)
+        if (data.role === 'student') return db.collection('directory').doc(uid).set({ ad: data.ad });
+      }).then(function () {
+        // Aynı giriş adıyla kalmış eski belge varsa temizle (hesap sıfırlama durumu)
+        return db.collection('users').where('loginName', '==', data.loginName).get();
+      }).then(function (qs) {
+        var jobs = [];
+        qs.forEach(function (d) { if (d.id !== uid) { jobs.push(d.ref.delete()); jobs.push(db.collection('directory').doc(d.id).delete()); } });
+        return Promise.all(jobs);
+      }).then(function () { return sAuth.signOut(); }).then(function () { return uid; });
+    });
+  }
+
+  // ---- 2) Öğretmen ----
+  $('#pCreate').addEventListener('click', function () {
+    var u = $('#pUser').value.trim().toLowerCase().replace(/[^a-z0-9._-]/g, '');
+    var ad = $('#pAd').value.trim(), p = $('#pPass').value;
+    if (!u || !ad) return log('Kullanıcı adı ve görünen ad gerekli.', 'er');
+    if (p.length < 6) return log('Şifre en az 6 karakter olmalı.', 'er');
+    createAccount(emailFor(u), p, { role: 'teacher', ad: ad, loginName: u, pwSet: true })
+      .then(function () { log('Öğretmen hesabı oluşturuldu: ' + ad + ' (kullanıcı adı: ' + u + ')', 'ok'); })
+      .catch(function (e) { log('Öğretmen hesabı oluşturulamadı: ' + errText(e) + (errText(e) === 'auth/email-already-in-use' ? ' (bu kullanıcı adı zaten var)' : ''), 'er'); });
+  });
+
+  // ---- 3) Öğrenciler ----
+  var BIRLER_SIRA = ['', 'birinci', 'ikinci', 'üçüncü', 'dördüncü', 'beşinci', 'altıncı', 'yedinci', 'sekizinci', 'dokuzuncu'];
+  var ONLAR = ['', 'on', 'yirmi', 'otuz', 'kırk', 'elli', 'altmış', 'yetmiş'];
+  var ONLAR_SIRA = ['', 'onuncu', 'yirminci', 'otuzuncu', 'kırkıncı', 'ellinci', 'altmışıncı', 'yetmişinci'];
+  function sayiSira(n) { var on = Math.floor(n / 10), bir = n % 10; return bir === 0 ? ONLAR_SIRA[on] : ONLAR[on] + BIRLER_SIRA[bir]; }
+
+  $('#sDemo').addEventListener('click', function () {
+    var lines = [];
+    for (var i = 1; i <= 69; i++) lines.push(i + '. Öğrenci ; 2612' + String(i).padStart(4, '0') + ' ; ' + sayiSira(i) + 'öğrenci');
+    $('#sList').value = lines.join('\n');
+    log('Demo liste yazıldı (69 öğrenci). Giriş adları: birinciöğrenci … altmışdokuzuncuöğrenci, numaralar 26120001 … 26120069.', 'in');
+  });
+
+  function parseList() {
+    var rows = [], errors = [];
+    var seenNo = {}, seenEmail = {};
+    $('#sList').value.split(/\r?\n/).forEach(function (line, idx) {
+      if (!line.trim()) return;
+      var f = line.split(/\t|;|\|/).map(function (x) { return x.trim(); });
+      var n = idx + 1;
+      var ad = f[0], no = (f[1] || '').replace(/\s/g, '');
+      var login = f[2] ? f[2].toLocaleLowerCase('tr').replace(/\s+/g, '') : (ad || '').toLocaleLowerCase('tr').replace(/\s+/g, '');
+      if (!ad) return errors.push('Satır ' + n + ': ad soyad boş.');
+      if (!/^\d{8}$/.test(no)) return errors.push('Satır ' + n + ' (' + ad + '): numara 8 haneli rakam olmalı.');
+      if (!/^[a-zçğıöşü]+$/.test(login)) return errors.push('Satır ' + n + ' (' + ad + '): giriş adı "' + login + '" sadece küçük harf içermeli. Üçüncü sütuna elle yaz.');
+      var email = emailFor(login);
+      if (seenNo[no]) return errors.push('Satır ' + n + ' (' + ad + '): numara ' + no + ' tekrar ediyor.');
+      if (seenEmail[email]) return errors.push('Satır ' + n + ' (' + ad + '): giriş adı "' + login + '" başka bir öğrenciyle aynı ya da ç/ğ/ı/ö/ş/ü farkıyla çakışıyor.');
+      seenNo[no] = seenEmail[email] = true;
+      rows.push({ ad: ad, no: no, login: login, email: email });
+    });
+    return { rows: rows, errors: errors };
+  }
+
+  $('#sCheck').addEventListener('click', function () {
+    var r = parseList();
+    r.errors.forEach(function (m) { log(m, 'er'); });
+    log(r.errors.length ? r.errors.length + ' hata var, düzelt.' : 'Liste temiz: ' + r.rows.length + ' öğrenci.', r.errors.length ? 'er' : 'ok');
+  });
+
+  var running = false;
+  $('#sRun').addEventListener('click', function () {
+    if (running) return;
+    var r = parseList();
+    if (r.errors.length) { r.errors.forEach(function (m) { log(m, 'er'); }); return log('Hatalar düzelmeden hesap açılmaz.', 'er'); }
+    if (!r.rows.length) return log('Liste boş.', 'er');
+    running = true;
+    var created = 0, existed = 0, failed = 0;
+    log(r.rows.length + ' hesap açılıyor…', 'in');
+
+    function one(i) {
+      if (i >= r.rows.length) {
+        running = false;
+        return log('Bitti: ' + created + ' oluşturuldu, ' + existed + ' zaten vardı, ' + failed + ' hata.', failed ? 'er' : 'ok');
+      }
+      var s = r.rows[i];
+      createAccount(s.email, s.no, { role: 'student', ad: s.ad, loginName: s.login, no: s.no, pwSet: false })
+        .then(function () { created++; log((i + 1) + '/' + r.rows.length + '  ' + s.ad + '  ✔', 'ok'); return sleep(250); })
+        .catch(function (e) {
+          var c = errText(e);
+          if (c === 'auth/email-already-in-use') { existed++; log((i + 1) + '/' + r.rows.length + '  ' + s.ad + '  zaten var, atlandı', 'in'); return sleep(100); }
+          if (c === 'auth/too-many-requests') { log('Firebase yavaşlamamızı istedi, 30 sn bekleniyor…', 'in'); return sleep(30000).then(function () { return one(i); }).then(function () { return 'retry'; }); }
+          failed++; log((i + 1) + '/' + r.rows.length + '  ' + s.ad + '  HATA: ' + c + (c === 'permission-denied' ? '  (güvenlik kurallarını yapıştırdın mı? Firebase > Authentication\'dan bu kullanıcıyı silip tekrar dene)' : ''), 'er');
+        })
+        .then(function (flag) { if (flag === 'retry') return; return one(i + 1); });
+    }
+    one(0);
+  });
+})();
+</script>
+</body>
+</html>

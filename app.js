@@ -24,7 +24,7 @@
 
   var user = null;               // { uid, role, ad, pwSet }
   var locks = {};                // { panelKey: true }  true = kilitli
-  var unsubLocks = null;
+  var unsubLocks = null, unsubBadge = null;
   var current = null;            // açık panel
   var activePanel = null;        // açık panelin nesnesi ({ destroy })
 
@@ -189,6 +189,7 @@
     var seq = ++routeSeq;
     stopLocks();
     destroyPanel();
+    if (GR2.notify) GR2.notify.stop();
     if (!fu) {
       user = null; current = null; locks = {};
       closeMenu();
@@ -253,6 +254,11 @@
     buildMenu();
     renderHome();
     startLocks();
+    if (GR2.notify) {
+      GR2.notify.start({ db: db, user: user, isT: isT() });
+      if (unsubBadge) unsubBadge();
+      unsubBadge = GR2.notify.subscribe(buildMenu);
+    }
   }
 
   function addGroup(menu, text) { menu.appendChild(el('div', 'group-label', text)); }
@@ -272,6 +278,7 @@
     btn.appendChild(el('span', '', p.title));
     var locked = !isT() && (p.teacherOnly || locks[p.key]);
     if (locked) { btn.classList.add('locked'); btn.appendChild(el('span', 'lock', '🔒')); }
+    else if (GR2.notify && GR2.notify.badges[p.key]) btn.appendChild(el('span', 'udot', ''));
     btn.addEventListener('click', function () { openPanel(p.key); });
     wrap.appendChild(btn);
 

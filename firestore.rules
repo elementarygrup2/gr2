@@ -151,7 +151,89 @@ service cloud.firestore {
       allow delete: if isTeacher();
     }
 
-    // Diğer her şey kapalıdır. Sonraki aşamada (sohbet)
+    // ---------------- Sohbet ve Report (6. aşama) ----------------
+    function isStudent() {
+      return signedIn()
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'student';
+    }
+    // Öğretmen "Sohbet" panelini kilitlediyse öğrenciler mesaj / report gönderemez
+    function chatLocked() {
+      return exists(/databases/$(database)/documents/settings/panelLocks)
+        && get(/databases/$(database)/documents/settings/panelLocks).data.get('sohbet', false) == true;
+    }
+
+    // İsim rehberi (numara içermez): öğrenciler sohbet listesini buradan görür
+    match /directory/{uid} {
+      allow read: if signedIn();
+      allow write: if isTeacher() || isAdmin();
+    }
+
+    // Mesajlar: silinmez, değiştirilemez. Öğretmen sadece öğretmenle yapılan (T_) sohbetleri okur.
+    match /messages/{mid} {
+      allow get, list: if signedIn()
+        && ((resource.data.cid.matches('T_.*') && isTeacher())
+            || resource.data.cid.matches('.*' + request.auth.uid + '.*'));
+      allow create: if signedIn()
+        && (isTeacher() || !chatLocked())
+        && request.resource.data.keys().hasOnly(['cid', 'from', 'to', 'text', 'at'])
+        && request.resource.data.from == request.auth.uid
+        && request.resource.data.at == request.time
+        && request.resource.data.text is string
+        && request.resource.data.text.size() >= 1
+        && request.resource.data.text.size() <= 1000
+        && request.resource.data.to is string
+        && (
+          // öğrenci -> öğretmen
+          (isStudent() && request.resource.data.to == 'teacher'
+            && request.resource.data.cid == 'T_' + request.auth.uid)
+          // öğretmen -> öğrenci
+          || (isTeacher() && request.resource.data.to != 'teacher'
+            && request.resource.data.cid == 'T_' + request.resource.data.to)
+          // öğrenci -> öğrenci
+          || (isStudent() && request.resource.data.to != 'teacher'
+            && request.resource.data.to != request.auth.uid
+            && request.resource.data.cid == (request.auth.uid < request.resource.data.to
+                 ? request.auth.uid + '_' + request.resource.data.to
+                 : request.resource.data.to + '_' + request.auth.uid))
+        );
+    }
+
+    // Okunmamış noktası: alıcının kutusuna sadece kendi (gönderen) alanını yazabilirsin
+    function inboxField() {
+      return isTeacher() ? 'f_T' : 'f_' + request.auth.uid;
+    }
+    match /inbox/{who} {
+      allow read: if signedIn() && (who == request.auth.uid || (who == 'teacher' && isTeacher()));
+      allow create: if signedIn() && who != request.auth.uid
+        && request.resource.data.keys().hasOnly([inboxField()])
+        && request.resource.data[inboxField()] == request.time;
+      allow update: if signedIn() && who != request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([inboxField()])
+        && request.resource.data[inboxField()] == request.time;
+    }
+    // "Okundu" bilgisi: herkes kendi belgesine ('teacher' belgesine öğretmenler)
+    match /seen/{who} {
+      allow read, write: if signedIn() && (who == request.auth.uid || (who == 'teacher' && isTeacher()));
+    }
+
+    // Report: öğrenci gönderir (sadece oluşturabilir), sadece öğretmen okur / okundu yapar / siler
+    match /reports/{rid} {
+      allow read, delete: if isTeacher();
+      allow update: if isTeacher()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read']);
+      allow create: if isStudent() && !chatLocked()
+        && request.resource.data.keys().hasOnly(['from', 'target', 'text', 'at'])
+        && request.resource.data.from == request.auth.uid
+        && request.resource.data.target is string
+        && request.resource.data.target != request.auth.uid
+        && request.resource.data.text is string
+        && request.resource.data.text.size() >= 1
+        && request.resource.data.text.size() <= 1000
+        && request.resource.data.at == request.time;
+    }
+
+    // Diğer her şey kapalıdır. Tanımlanmayan her şey
     // bu dosyaya yeni kurallar eklenecek.
   }
 }
