@@ -110,7 +110,48 @@ service cloud.firestore {
       allow delete: if isTeacher();
     }
 
-    // Diğer her şey kapalıdır. Sonraki aşamalarda (etkinlik, sohbet)
+    // ---------------- Kısa etkinlik (5. aşama) ----------------
+    // Etkinlik bilgisi, sorular ve doğru cevaplar: sadece öğretmen
+    match /events/{id} {
+      allow read, write: if isTeacher();
+    }
+    match /eventContent/{id} {
+      allow read, write: if isTeacher();
+    }
+
+    // Canlı durum: herkes okur, sadece öğretmen yazar (doğru cevap sadece "reveal" aşamasında içine yazılır)
+    match /live/{docId} {
+      allow read: if signedIn();
+      allow write: if isTeacher();
+    }
+
+    // Öğrenci cevabı: belge kimliği {etkinlikId}_{soruNo}_{uid}. Sadece oluşturulabilir (değiştirilemez),
+    // sadece o soru çalışırken ve sunucu saatine göre süre içinde.
+    match /eventAnswers/{ansId} {
+      allow get: if signedIn() && (isTeacher() || resource == null || resource.data.uid == request.auth.uid);
+      allow list: if signedIn() && (isTeacher() || resource.data.uid == request.auth.uid);
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['eid', 'q', 'uid', 'pick', 'at'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.q is int
+        && request.resource.data.pick is int
+        && ansId == request.resource.data.eid + '_' + string(request.resource.data.q) + '_' + request.auth.uid
+        && request.resource.data.at == request.time
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'student'
+        && get(/databases/$(database)/documents/live/current).data.eid == request.resource.data.eid
+        && get(/databases/$(database)/documents/live/current).data.phase == 'run'
+        && get(/databases/$(database)/documents/live/current).data.q == request.resource.data.q
+        && request.resource.data.pick >= 0
+        && request.resource.data.pick < get(/databases/$(database)/documents/live/current).data.k
+        && request.time.toMillis() >= get(/databases/$(database)/documents/live/current).data.t0.toMillis()
+             + get(/databases/$(database)/documents/live/current).data.cdSec * 1000 - 500
+        && request.time.toMillis() <= get(/databases/$(database)/documents/live/current).data.t0.toMillis()
+             + (get(/databases/$(database)/documents/live/current).data.cdSec
+                + get(/databases/$(database)/documents/live/current).data.limitSec) * 1000 + 1000;
+      allow delete: if isTeacher();
+    }
+
+    // Diğer her şey kapalıdır. Sonraki aşamada (sohbet)
     // bu dosyaya yeni kurallar eklenecek.
   }
 }
