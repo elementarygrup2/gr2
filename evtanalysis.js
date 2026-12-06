@@ -174,6 +174,37 @@
       c.appendChild(row);
     }
 
+    // ---------- Etkinliği (cevapları ve analiziyle) sil ----------
+    var deleting = false;
+    function removeEvent(a, after) {
+      GR2.confirm({
+        title: 'Etkinlik ve analizi silinsin mi?',
+        text: '"' + (a.title || 'Başlıksız') + '" etkinliği, tüm öğrenci cevapları ve analiziyle birlikte kalıcı olarak silinecek. Bu işlem geri alınamaz.',
+        ok: 'Sil', cancel: 'Vazgeç', danger: true
+      }).then(function (yes) {
+        if (!yes || deleting) return;
+        deleting = true;
+        db.collection('eventAnswers').where('eid', '==', a.id).get().then(function (qs) {
+          var docs = []; qs.forEach(function (d) { docs.push(d.ref); });
+          var p = Promise.resolve();
+          for (var i = 0; i < docs.length; i += 400) (function (ch) {
+            p = p.then(function () { var b = db.batch(); ch.forEach(function (r) { b.delete(r); }); return b.commit(); });
+          })(docs.slice(i, i + 400));
+          return p;
+        }).then(function () {
+          var b = db.batch();
+          b.delete(db.collection('eventContent').doc(a.id));
+          b.delete(db.collection('events').doc(a.id));
+          return b.commit();
+        }).then(function () {
+          ctx.toast('Etkinlik ve analizi silindi.');
+          if (selId === a.id) { selId = null; data = null; }
+          if (alive && after) after();
+        }).catch(function (e) { ctx.toast('Silinemedi: ' + (isPerm(e) ? 'erişim reddedildi' : errCode(e))); })
+          .then(function () { deleting = false; });
+      });
+    }
+
     // ---------- 1) Etkinlik seçimi ----------
     function renderPick() {
       view = 'pick';
@@ -191,7 +222,12 @@
         b.appendChild(top);
         b.appendChild(el('div', 'arow-meta', a.numQuestions + ' soru · bitiş '  + (tsMs(a.endedAt) ? GR2.fmtKktc(tsMs(a.endedAt)) : '')));
         b.addEventListener('click', function () { choose(a.id); });
-        c.appendChild(b);
+        var wrap = el('div', 'pick-wrap');
+        wrap.appendChild(b);
+        var act = el('div', 'arow-act');
+        act.appendChild(btn('sbtn dan', '🗑️ Sil', function () { removeEvent(a, renderPick); }));
+        wrap.appendChild(act);
+        c.appendChild(wrap);
       });
     }
 
@@ -265,6 +301,9 @@
         ex.appendChild(btn('sbtn', '⬇ Excel (CSV) olarak indir', function () { exportCsv(a, res); }));
         c.appendChild(ex);
       }
+      var dz = el('div', 'pub-box');
+      dz.appendChild(btn('sbtn dan', '🗑️ Bu etkinliği ve analizini sil', function () { removeEvent(a, renderPick); }));
+      c.appendChild(dz);
     }
 
     // ---------- 3) Öğrenci analizi ----------

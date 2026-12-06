@@ -573,3 +573,6 @@ button.rrow:hover{border-color:var(--y)}
 .medit-act{display:flex;gap:8px;justify-content:flex-end;margin-top:6px}
 .medited{margin-right:8px;font-style:italic}
 .dm-orig{font-size:.74rem;color:var(--mut);margin-top:3px;border-top:1px dashed var(--line);padding-top:3px}
+.pick-wrap{margin-bottom:10px}
+.pick-wrap .pick-card{margin-bottom:4px}
+.pick-wrap .arow-act{justify-content:flex-end}
