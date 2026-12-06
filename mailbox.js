@@ -100,7 +100,7 @@
     list.forEach(function (t) {
       var m = t.last, un = N.unread(t.key);
       var it = el('button', 'mp-item' + (un ? ' unread' : '')); it.type = 'button';
-      it.appendChild(GR2.avatar(t.key, nameOf(t.key), 's48'));
+      it.appendChild(GR2.avatar(t.key, nameOf(t.key), 's56'));
       var b = el('div', 'mp-b');
       var nr = el('div', 'mp-n', nameOf(t.key));
       var st = M.dir[t.key] && M.dir[t.key].staff;

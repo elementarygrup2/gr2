@@ -109,7 +109,7 @@
     rows.slice(0, 3).forEach(function (r, i) {
       var p = el('button', 'pod p' + (i + 1)); p.type = 'button';
       p.appendChild(el('span', 'pm', meds[i]));
-      p.appendChild(GR2.avatar(r.uid, r.ad, 's40'));
+      p.appendChild(GR2.avatar(r.uid, r.ad, 's56 zoom'));
       p.appendChild(el('span', 'pn', r.ad));
       p.appendChild(el('span', 'ps', r.correct + ' / ' + n));
       p.appendChild(el('span', 'pt', fmtT(r.total)));

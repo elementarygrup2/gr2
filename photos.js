@@ -46,12 +46,28 @@
     P.subs.slice().forEach(function (f) { try { f(); } catch (e) {} });
   };
 
+  // Büyük gösterim (fotoğrafa dokununca)
+  P.zoom = function (src, name) {
+    var ov = el('div', 'pzoom');
+    var im = document.createElement('img'); im.src = src; im.alt = '';
+    ov.appendChild(im);
+    if (name) ov.appendChild(el('div', 'pz-n', name));
+    function close() { ov.remove(); document.removeEventListener('keydown', key); }
+    function key(e) { if (e.key === 'Escape') close(); }
+    ov.addEventListener('click', close);
+    document.addEventListener('keydown', key);
+    document.body.appendChild(ov);
+  };
+
   GR2.avatar = function (uid, name, cls) {
     var n = el('span', 'pav' + (cls ? ' ' + cls : ''));
     n.setAttribute('data-av', uid || '');
     n.setAttribute('data-nm', name || '?');
     n.setAttribute('aria-hidden', 'true');
     fill(n);
+    if (cls && /\bzoom\b/.test(cls)) {
+      n.addEventListener('click', function (e) { var src = P.get(uid); if (src) { e.stopPropagation(); P.zoom(src, name); } });
+    }
     return n;
   };
 
@@ -74,7 +90,7 @@
   };
   P.remove = function (db, uid) { return db.collection('photos').doc(uid).delete(); };
 
-  // Dosya -> 96x96 kare JPEG (ortadan kırpılır). Çok büyük çıkarsa kaliteyi düşürür.
+  // Dosya -> 160x160 kare JPEG (ortadan kırpılır). Çok büyük çıkarsa kaliteyi düşürür.
   P.fromFile = function (file) {
     return new Promise(function (resolve, reject) {
       if (!file || !/^image\//.test(file.type)) return reject(new Error('type'));
@@ -83,10 +99,11 @@
       im.onload = function () {
         try {
           var s = Math.min(im.naturalWidth, im.naturalHeight), sx = (im.naturalWidth - s) / 2, sy = (im.naturalHeight - s) / 2;
-          var c = document.createElement('canvas'); c.width = c.height = 96;
+          var c = document.createElement('canvas'); c.width = c.height = 160;
           var g = c.getContext('2d');
-          g.fillStyle = '#14101e'; g.fillRect(0, 0, 96, 96);
-          g.drawImage(im, sx, sy, s, s, 0, 0, 96, 96);
+          g.fillStyle = '#14101e'; g.fillRect(0, 0, 160, 160);
+          g.imageSmoothingQuality = 'high';
+          g.drawImage(im, sx, sy, s, s, 0, 0, 160, 160);
           var q = 0.8, out = c.toDataURL('image/jpeg', q);
           while (out.length > MAX_CHARS - 500 && q > 0.3) { q -= 0.1; out = c.toDataURL('image/jpeg', q); }
           URL.revokeObjectURL(url);

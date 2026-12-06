@@ -249,7 +249,7 @@
   // ---------- Uygulama kabuğu ----------
   function enterApp() {
     var chipEl = $('#chip'); chipEl.textContent = '';
-    chipEl.appendChild(GR2.avatar(user.uid, user.ad, 's24'));
+    chipEl.appendChild(GR2.avatar(user.uid, user.ad, 's32 zoom'));
     chipEl.appendChild(document.createTextNode(' ' + (isT() ? 'Öğretmen · ' : 'Öğrenci · ') + user.ad));
     current = null;
     destroyPanel();

@@ -626,3 +626,21 @@ button.rrow:hover{border-color:var(--y)}
 .mrow .pav.s24{align-self:flex-end;margin-bottom:6px}
 .dm-x{border:0;background:none;cursor:pointer;font-size:.8rem;margin-left:8px;opacity:.7;padding:0}
 .dm-x:hover{opacity:1}
+/* --- Büyütülmüş avatarlar --- */
+.pav{width:40px;height:40px;font-size:1rem}
+.pav.s20{width:26px;height:26px;font-size:.72rem}
+.pav.s24{width:32px;height:32px;font-size:.85rem}
+.pav.s28{width:38px;height:38px;font-size:.95rem}
+.pav.s32{width:44px;height:44px;font-size:1.05rem}
+.pav.s36{width:50px;height:50px;font-size:1.15rem}
+.pav.s48{width:60px;height:60px;font-size:1.4rem}
+.pav.s56{width:68px;height:68px;font-size:1.6rem}
+.pav.s64{width:76px;height:76px;font-size:1.8rem}
+.pav.s120{width:140px;height:140px;font-size:3.2rem}
+.pav.zoom.has-img{cursor:zoom-in}
+.crow .pav.av{width:58px;height:58px;font-size:1.4rem}
+.acct-top{gap:18px}
+.pod .pav{margin:4px auto}
+.pzoom{position:fixed;inset:0;z-index:200;background:rgba(0,0,0,.82);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;cursor:zoom-out;padding:20px}
+.pzoom img{width:min(86vw,420px);height:min(86vw,420px);object-fit:cover;border-radius:50%;border:3px solid var(--y);box-shadow:0 0 40px var(--y-glow,rgba(255,225,77,.35))}
+.pz-n{color:#fff;font-weight:700;font-size:1.1rem}

@@ -184,7 +184,7 @@
       var card = el('div', 'card chat-card');
       var top = el('div', 'card-top');
       top.appendChild(btn('sbtn', '← Geri', renderList));
-      var t = el('div', 'card-top-t chat-who'); t.appendChild(GR2.avatar(c.key, c.name, 's36')); var tn = el('div', 'cw-n'); tn.appendChild(el('h2', 'neon-italic y', c.name)); if (c.staff) tn.appendChild(el('div', 'mut', c.staff)); t.appendChild(tn); top.appendChild(t);
+      var t = el('div', 'card-top-t chat-who'); t.appendChild(GR2.avatar(c.key, c.name, 's48 zoom')); var tn = el('div', 'cw-n'); tn.appendChild(el('h2', 'neon-italic y', c.name)); if (c.staff) tn.appendChild(el('div', 'mut', c.staff)); t.appendChild(tn); top.appendChild(t);
       card.appendChild(top);
       var box = el('div', 'msgs'); box.setAttribute('aria-live', 'polite');
       card.appendChild(box);
@@ -300,7 +300,7 @@
         var side = mine(m) ? 'me' : 'them';
         var row = el('div', 'mrow ' + side);
         var b = el('div', 'msg ' + side + (m.deleted ? ' gone' : ''));
-        if (side === 'them') row.appendChild(GR2.avatar(m.from, cur ? cur.name : '?', 's24'));
+        if (side === 'them') row.appendChild(GR2.avatar(m.from, cur ? cur.name : '?', 's32 zoom'));
         if (!m.deleted && editing !== m.id) {
           var dots = btn('mdots', '⋮', function () { openMenu(m, dots); });
           dots.setAttribute('aria-label', 'Mesaj seçenekleri');

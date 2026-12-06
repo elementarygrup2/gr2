@@ -15,7 +15,7 @@
     card.appendChild(el('h2', 'neon-italic y', 'Hesabım'));
 
     var top = el('div', 'acct-top');
-    top.appendChild(GR2.avatar(u.uid, u.ad, 's88'));
+    top.appendChild(GR2.avatar(u.uid, u.ad, 's120 zoom'));
     var who = el('div', 'acct-who');
     who.appendChild(el('div', 'acct-name', u.ad || '—'));
     who.appendChild(el('div', 'mut', u.dev ? 'Öğretmen · Geliştirici' : (isT ? 'Öğretmen' : 'Öğrenci')));

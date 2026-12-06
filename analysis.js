@@ -362,7 +362,7 @@
       var r = res.rows[idx], d = data, n = a.numQuestions, rows = res.rows;
       var c = newCard();
       var tbar = topBar('← Öğrenciler', renderStudents, r.ad, a.title);
-      tbar.insertBefore(GR2.avatar(r.uid, r.ad, 's48'), tbar.querySelector('.card-top-t'));
+      tbar.insertBefore(GR2.avatar(r.uid, r.ad, 's64 zoom'), tbar.querySelector('.card-top-t'));
       tbar.classList.add('has-av');
       c.appendChild(tbar);
 
