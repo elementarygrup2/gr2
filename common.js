@@ -91,6 +91,8 @@
   };
 
   // ---------- Onay penceresi ----------
+  GR2.REACTIONS = ['❤️', '👍', '👏', '😎', '😡', '😞', '😭'];
+
   GR2.confirm = function (o) {
     return new Promise(function (resolve) {
       var back = el('div', 'modal-back');

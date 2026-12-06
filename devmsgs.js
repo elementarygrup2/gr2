@@ -132,7 +132,11 @@
         var b = el('div', 'msg ' + (m.from === firstFrom ? 'me' : 'them') + (m.deleted ? ' dm-del' : ''));
         b.appendChild(el('div', 'dm-who', nm(m.from)));
         b.appendChild(el('div', 'mt', m.text));
+        if (m.orig != null && m.orig !== m.text) b.appendChild(el('div', 'dm-orig', 'İlk hali: ' + m.orig));
+        var rk = Object.keys(m.reactions || {});
+        if (rk.length) b.appendChild(el('div', 'dm-orig', rk.map(function (k) { return nm(k).split(' (')[0] + ' ' + m.reactions[k]; }).join(' · ')));
         var foot = el('div', 'mh');
+        if (m.edited) foot.appendChild(el('span', 'medited', 'düzenlendi'));
         if (m.deleted) foot.appendChild(el('span', 'dm-tag', 'gönderen sildi'));
         foot.appendChild(el('span', '', hm));
         b.appendChild(foot);

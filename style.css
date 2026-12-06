@@ -552,3 +552,24 @@ button.rrow:hover{border-color:var(--y)}
 .mp-item .mp-t{font-size:.82rem;color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .mp-item .mp-d{font-size:.68rem;color:var(--mut);margin-top:2px}
 .mp-item .udot{margin-left:0;margin-top:4px}
+/* --- Mesaj menüsü (⋮), tepkiler, düzenleme --- */
+.mrow{display:flex;align-items:flex-start;gap:2px;max-width:94%}
+.mrow.me{align-self:flex-end}
+.mrow.them{align-self:flex-start}
+.mrow .msg{align-self:auto;max-width:none;min-width:0}
+.mdots{flex:none;border:0;background:none;color:var(--mut);font:inherit;font-size:1.2rem;font-weight:700;line-height:1;cursor:pointer;padding:6px 7px;border-radius:10px;align-self:center}
+.mdots:hover{color:var(--y);background:rgba(255,255,255,.06)}
+.mmenu{position:fixed;z-index:80;min-width:210px;max-width:92vw;background:#17121f;border:1px solid rgba(255,225,77,.4);border-radius:14px;box-shadow:0 14px 40px rgba(0,0,0,.65);padding:8px;display:grid;gap:4px}
+.mm-react{display:flex;gap:2px;justify-content:space-between;padding-bottom:6px;border-bottom:1px solid var(--line)}
+.mm-emo{border:0;background:none;font-size:1.35rem;cursor:pointer;padding:4px 5px;border-radius:10px;line-height:1}
+.mm-emo:hover,.mm-emo.on{background:rgba(255,225,77,.18)}
+.mm-item{border:0;background:none;color:var(--txt);font:inherit;text-align:left;cursor:pointer;padding:9px 10px;border-radius:10px}
+.mm-item:hover{background:rgba(255,255,255,.07)}
+.mm-item.dan{color:#ff6b86}
+.rchips{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px}
+.rchip{border:1px solid var(--line);background:rgba(0,0,0,.25);color:var(--txt);font:inherit;font-size:.82rem;padding:1px 8px;border-radius:99px;cursor:pointer}
+.rchip.on{border-color:var(--y);background:rgba(255,225,77,.15)}
+.medit{width:100%;min-width:200px;font:inherit;color:var(--txt);background:rgba(0,0,0,.3);border:1px solid var(--line);border-radius:10px;padding:8px;resize:vertical}
+.medit-act{display:flex;gap:8px;justify-content:flex-end;margin-top:6px}
+.medited{margin-right:8px;font-style:italic}
+.dm-orig{font-size:.74rem;color:var(--mut);margin-top:3px;border-top:1px dashed var(--line);padding-top:3px}

@@ -29,7 +29,7 @@
 
     function destroy() {
       alive = false;
-      stopMsgs();
+      stopMsgs(); closeMenu();
       if (nUnsub) nUnsub(); nUnsub = null;
     }
     function stopMsgs() { if (msgUnsub) { try { msgUnsub(); } catch (e) {} } msgUnsub = null; }
@@ -174,7 +174,7 @@
     function lastMs() { var m = msgs[msgs.length - 1]; return m ? m.ms : 0; }
 
     function openChat(c) {
-      view = 'chat'; cur = c; msgs = [];
+      view = 'chat'; cur = c; msgs = []; editing = null;
       var cid = isT ? 'T_' + c.key : (c.teacher ? 'T_' + me : pairId(me, c.key));
       cur.cid = cid;
       cur.to = isT ? c.key : (c.teacher ? 'teacher' : c.key);
@@ -237,7 +237,57 @@
 
     function mine(m) { return isT ? m.to !== 'teacher' : m.from === me; }
 
+    // ---------- Mesaj menüsü (⋮): tepki bırak / düzenle / sil ----------
+    var REACTS = GR2.REACTIONS;
+    var editing = null, editDraft = '', menuEl = null, menuClose = null;
+
+    function closeMenu() {
+      if (menuEl) { menuEl.remove(); menuEl = null; }
+      if (menuClose) { document.removeEventListener('click', menuClose, true); window.removeEventListener('resize', closeMenu); menuClose = null; }
+    }
+    function react(m, emo) {
+      var map = {}, old = m.reactions || {};
+      Object.keys(old).forEach(function (k) { map[k] = old[k]; });
+      if (map[me] === emo) delete map[me]; else map[me] = emo;
+      db.collection('messages').doc(m.id).update({ reactions: map }).catch(function () { ctx.toast('Tepki gönderilemedi. İnternetini kontrol et.'); });
+    }
+    function openMenu(m, anchor) {
+      closeMenu();
+      var mn = el('div', 'mmenu');
+      var rr = el('div', 'mm-react');
+      REACTS.forEach(function (e) {
+        var b = btn('mm-emo' + ((m.reactions || {})[me] === e ? ' on' : ''), e, function () { closeMenu(); react(m, e); });
+        b.setAttribute('aria-label', 'Tepki: ' + e);
+        rr.appendChild(b);
+      });
+      mn.appendChild(rr);
+      if (m.from === me) {
+        mn.appendChild(btn('mm-item', '✏️ Düzenle', function () { closeMenu(); editing = m.id; editDraft = m.text; drawMsgs(cur.box, false); }));
+        mn.appendChild(btn('mm-item dan', '🗑️ Sil', function () { closeMenu(); deleteMsg(m); }));
+      }
+      document.body.appendChild(mn);
+      var r = anchor.getBoundingClientRect(), w = mn.offsetWidth, h = mn.offsetHeight;
+      var left = Math.max(8, Math.min(window.innerWidth - w - 8, r.left));
+      var top = r.bottom + 6; if (top + h > window.innerHeight - 8) top = Math.max(8, r.top - h - 6);
+      mn.style.left = left + 'px'; mn.style.top = top + 'px';
+      menuEl = mn;
+      setTimeout(function () {
+        menuClose = function (e) { if (menuEl && !menuEl.contains(e.target)) closeMenu(); };
+        document.addEventListener('click', menuClose, true);
+        window.addEventListener('resize', closeMenu);
+      }, 0);
+    }
+
+    function saveEdit(m, text) {
+      text = text.trim();
+      if (!text || text === m.text) { editing = null; drawMsgs(cur.box, false); return; }
+      db.collection('messages').doc(m.id).update({ text: text, edited: true, orig: m.orig != null ? m.orig : m.text })
+        .then(function () { editing = null; })
+        .catch(function () { ctx.toast('Mesaj düzenlenemedi. İnternetini kontrol et.'); });
+    }
+
     function drawMsgs(box, stick) {
+      closeMenu();
       box.innerHTML = '';
       if (!msgs.length) {
         box.appendChild(el('div', 'chat-empty', isT ? 'Henüz mesaj yok.' : (cur.teacher ? 'Pembe Hoca\'ya ilk mesajını yaz.' : 'Henüz mesaj yok. İlk mesajı sen yaz.')));
@@ -246,22 +296,47 @@
       msgs.forEach(function (m) {
         var stamp = GR2.fmtKktc(m.ms), day = stamp.slice(0, 10), hm = stamp.slice(11);
         if (day !== lastDay) { box.appendChild(el('div', 'day-sep', day)); lastDay = day; }
-        var b = el('div', 'msg ' + (mine(m) ? 'me' : 'them') + (m.deleted ? ' gone' : ''));
+        var side = mine(m) ? 'me' : 'them';
+        var row = el('div', 'mrow ' + side);
+        var b = el('div', 'msg ' + side + (m.deleted ? ' gone' : ''));
+        if (!m.deleted) {
+          var dots = btn('mdots', '⋮', function () { openMenu(m, dots); });
+          dots.setAttribute('aria-label', 'Mesaj seçenekleri');
+          row.appendChild(dots);
+        }
         if (m.deleted) {
           b.appendChild(el('div', 'mt', '🚫 Bu mesaj silindi'));
           b.appendChild(el('div', 'mh', hm));
+        } else if (editing === m.id) {
+          var ta = document.createElement('textarea');
+          ta.className = 'medit'; ta.maxLength = MAXLEN; ta.value = editDraft; ta.rows = 2;
+          ta.setAttribute('aria-label', 'Mesajı düzenle');
+          ta.addEventListener('input', function () { editDraft = ta.value; });
+          b.appendChild(ta);
+          var ar = el('div', 'medit-act');
+          ar.appendChild(btn('sbtn', 'Vazgeç', function () { editing = null; drawMsgs(box, false); }));
+          ar.appendChild(btn('sbtn pri', 'Kaydet', function () { saveEdit(m, ta.value); }));
+          b.appendChild(ar);
+          setTimeout(function () { ta.focus(); }, 30);
         } else {
           b.appendChild(el('div', 'mt', m.text));
           var foot = el('div', 'mh');
-          if (m.from === me) {
-            var del = btn('msg-del', 'Sil', function () { deleteMsg(m); });
-            del.setAttribute('aria-label', 'Mesajı sil');
-            foot.appendChild(del);
-          }
+          if (m.edited) foot.appendChild(el('span', 'medited', 'düzenlendi'));
           foot.appendChild(el('span', '', hm));
           b.appendChild(foot);
+          var rx = m.reactions || {}, cnt = {}, keys = Object.keys(rx);
+          keys.forEach(function (k) { cnt[rx[k]] = (cnt[rx[k]] || 0) + 1; });
+          if (keys.length) {
+            var rl = el('div', 'rchips');
+            Object.keys(cnt).forEach(function (e) {
+              var c = btn('rchip' + (rx[me] === e ? ' on' : ''), e + (cnt[e] > 1 ? ' ' + cnt[e] : ''), function () { react(m, e); });
+              rl.appendChild(c);
+            });
+            b.appendChild(rl);
+          }
         }
-        box.appendChild(b);
+        row.appendChild(b);
+        box.appendChild(row);
       });
       if (stick) box.scrollTop = box.scrollHeight;
     }
