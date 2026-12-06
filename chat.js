@@ -284,7 +284,8 @@
       return p;
     }
 
-    renderList();
+    var pc = GR2.pendingChat; GR2.pendingChat = null;
+    if (pc && !isT) openChat({ key: pc.key, name: pc.name, teacher: !!pc.teacher, seenKey: pc.key }); else renderList();
     return { destroy: destroy };
   };
 })();

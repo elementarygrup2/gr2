@@ -189,6 +189,7 @@
     var seq = ++routeSeq;
     stopLocks();
     destroyPanel();
+    if (GR2.mailbox) GR2.mailbox.stop();
     if (GR2.notify) GR2.notify.stop();
     if (!fu) {
       user = null; current = null; locks = {};
@@ -207,7 +208,7 @@
       if (seq !== routeSeq) return;
       if (!snap.exists) { forceOut('Bu hesap sistemde tanımlı değil. Lütfen geliştiriciyle iletişime geç.'); return; }
       var d = snap.data();
-      user = { uid: fu.uid, role: d.role, ad: d.ad || '', pwSet: d.pwSet === true };
+      user = { uid: fu.uid, role: d.role, ad: d.ad || '', pwSet: d.pwSet === true, dev: d.role === 'teacher' && (d.dev === true || fu.email === 'gelistirici' + '@gr2.sinif') };
       busyAll(false);
       if (user.role === 'student' && !user.pwSet) { showPw(); return; }
       enterApp();
@@ -259,6 +260,7 @@
       if (unsubBadge) unsubBadge();
       unsubBadge = GR2.notify.subscribe(buildMenu);
     }
+    if (GR2.mailbox) GR2.mailbox.start({ db: db, user: user, isT: isT() });
   }
 
   function addGroup(menu, text) { menu.appendChild(el('div', 'group-label', text)); }
@@ -268,7 +270,11 @@
     addGroup(m, isT() ? 'Öğrenci Panelleri' : 'Paneller');
     PANELS.filter(function (p) { return !p.teacherOnly; }).forEach(function (p) { m.appendChild(menuItem(p)); });
     addGroup(m, 'Öğretmen Panelleri');
-    PANELS.filter(function (p) { return p.teacherOnly; }).forEach(function (p) { m.appendChild(menuItem(p)); });
+    PANELS.filter(function (p) { return p.teacherOnly && !p.devOnly; }).forEach(function (p) { m.appendChild(menuItem(p)); });
+    if (user && user.dev) {
+      addGroup(m, 'Geliştirici');
+      PANELS.filter(function (p) { return p.devOnly; }).forEach(function (p) { m.appendChild(menuItem(p)); });
+    }
   }
 
   function menuItem(p) {
@@ -345,6 +351,8 @@
     return d;
   }
 
+  GR2.goPanel = function (key) { current = null; openPanel(key); };
+
   function openPanel(key) {
     if (!PANELS.some(function (x) { return x.key === key; })) return;
     if (key === current && activePanel) { closeMenu(); return; }   // zaten açık (ör. sınav sürerken sıfırlanmasın)
@@ -358,6 +366,9 @@
     var p = PANELS.find(function (x) { return x.key === key; });
     if (!p) return;
     destroyPanel();
+    if (p.devOnly && !(user && user.dev)) {
+      return setContent(p.title, lockScreen('Kilitli', 'Bu bölüm yalnızca geliştirici hesabı içindir.'));
+    }
     if (!isT() && p.teacherOnly) {
       return setContent(p.title, lockScreen('Kilitli', 'Bu bölüm yalnızca öğretmenler içindir.'));
     }

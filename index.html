@@ -133,11 +133,14 @@
   <header class="topbar">
     <button id="burger" class="burger" type="button" aria-label="Menüyü aç" aria-expanded="false"><span></span><span></span><span></span></button>
     <div id="topTitle" class="top-title">GR2</div>
+    <button id="mailBtn" class="mail-btn" type="button" aria-label="Mesaj kutusu" hidden>✉</button>
     <div id="chip" class="chip"></div>
     <button id="topLogout" class="top-logout" type="button">Çıkış</button>
   </header>
 
   <p class="devnote">Bu web sitesi <b>Berat Özer</b> tarafından geliştirilmiştir. İstek, teşekkür ve şikâyet için geliştirici ile iletişime geçebilirsiniz.</p>
+
+  <div id="mailPanel" class="mailpanel" hidden></div>
 
   <div id="scrim" class="scrim"></div>
   <aside id="sidebar" class="sidebar" aria-label="Paneller">
@@ -169,6 +172,8 @@
 <script src="evtanalysis.js"></script>
 <script src="notify.js"></script>
 <script src="chat.js"></script>
+<script src="mailbox.js"></script>
+<script src="devmsgs.js"></script>
 <script src="reports.js"></script>
 <script src="app.js"></script>
 </body>

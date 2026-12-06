@@ -20,5 +20,6 @@ var PANELS = [
   { key: "asg-analysis", title: "Ödev Analizi",  icon: "📊", teacherOnly: true },
   { key: "create-evt",   title: "Kısa Etkinlik Oluştur",   icon: "🎯", teacherOnly: true },
   { key: "evt-analysis", title: "Kısa Etkinlik Analizi", icon: "📈", teacherOnly: true },
-  { key: "reports",      title: "Bildirimler",       icon: "🚩", teacherOnly: true }
+  { key: "reports",      title: "Bildirimler",       icon: "🚩", teacherOnly: true },
+  { key: "mesaj-gecmisi", title: "Mesaj Geçmişi", icon: "🕵️", teacherOnly: true, devOnly: true }
 ];
