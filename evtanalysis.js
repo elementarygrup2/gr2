@@ -340,7 +340,10 @@
       if (idx < 0) { renderStudents(); return; }
       var r = res.rows[idx], d = data, qStarts = d.ev.qStarts || {}, rows = res.rows, n = res.asked;
       var c = newCard();
-      c.appendChild(topBar('← Öğrenciler', renderStudents, r.ad, a.title));
+      var tbar = topBar('← Öğrenciler', renderStudents, r.ad, a.title);
+      tbar.insertBefore(GR2.avatar(r.uid, r.ad, 's48'), tbar.querySelector('.card-top-t'));
+      tbar.classList.add('has-av');
+      c.appendChild(tbar);
       var blank = r.pick.filter(function (x, i) { return qStarts[i] != null && x < 0; }).length;
       c.appendChild(A.statGrid([
         [r.correct + ' / ' + n, 'Puan'],
@@ -485,6 +488,7 @@
         list.forEach(function (x, i) {
           var r = el('div', 'who-row');
           r.appendChild(el('span', 'rk', String(i + 1)));
+          r.appendChild(GR2.avatar(x.uid, x.ad, 's28'));
           r.appendChild(el('span', 'nm', x.ad));
           r.appendChild(el('span', 'tm', x.pick < 0 ? 'Cevap yok' : 'cevap süresi ' + fmtS(x.sec)));
           p.appendChild(r);

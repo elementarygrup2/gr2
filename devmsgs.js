@@ -45,11 +45,12 @@
       msgs.forEach(function (m) { (by[m.cid] = by[m.cid] || []).push(m); });
       convs = Object.keys(by).map(function (cid) {
         var l = by[cid].sort(function (a, b) { return (a.ms - b.ms) || (a.id < b.id ? -1 : 1); });
-        var teacher = cid.indexOf('T_') === 0, title, ppl;
-        if (teacher) { var s = cid.slice(2); ppl = [s]; title = nm(s) + '  ↔  Öğretmen'; }
+        var legacy = cid.indexOf('T_') === 0, title, ppl, teacher;
+        if (legacy) { var s = cid.slice(2); ppl = [s]; title = nm(s) + '  ↔  Öğretmen (eski ortak kutu)'; teacher = true; }
         else {
           var ids = {}; l.forEach(function (m) { ids[m.from] = 1; ids[m.to] = 1; });
           ppl = Object.keys(ids); title = ppl.map(nm).join('  ↔  ');
+          teacher = ppl.some(function (u) { return names[u] && names[u].role === 'teacher'; });
         }
         return { cid: cid, list: l, teacher: teacher, title: title, ppl: ppl, last: l[l.length - 1] };
       }).sort(function (a, b) { return b.last.ms - a.last.ms; });
@@ -98,7 +99,7 @@
       if (loaded && !list.length && !err) listBox.appendChild(el('div', 'empty', convs.length ? 'Sonuç bulunamadı.' : 'Henüz mesaj yok.'));
       list.forEach(function (c) {
         var r = el('button', 'crow' + (c.teacher ? ' teacher' : '')); r.type = 'button';
-        r.appendChild(el('span', 'av', initial(c.ppl.length ? nm(c.ppl[0]) : '?')));
+        r.appendChild(GR2.avatar(c.ppl[0] || '', c.ppl.length ? nm(c.ppl[0]) : '?', 'av'));
         var mid = el('span', 'cn');
         mid.appendChild(el('div', '', c.title));
         var lt = c.last.deleted ? '🚫 ' + (c.last.text || '') : (c.last.text || '');
@@ -130,7 +131,7 @@
         var stamp = GR2.fmtKktc(m.ms), day = stamp.slice(0, 10), hm = stamp.slice(11);
         if (day !== lastDay) { box.appendChild(el('div', 'day-sep', day)); lastDay = day; }
         var b = el('div', 'msg ' + (m.from === firstFrom ? 'me' : 'them') + (m.deleted ? ' dm-del' : ''));
-        b.appendChild(el('div', 'dm-who', nm(m.from)));
+        var wr = el('div', 'dm-who'); wr.appendChild(GR2.avatar(m.from, nm(m.from), 's20')); wr.appendChild(document.createTextNode(' ' + nm(m.from))); b.appendChild(wr);
         b.appendChild(el('div', 'mt', m.text));
         if (m.orig != null && m.orig !== m.text) b.appendChild(el('div', 'dm-orig', 'İlk hali: ' + m.orig));
         var rk = Object.keys(m.reactions || {});

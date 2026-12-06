@@ -60,11 +60,11 @@
         c.appendChild(h);
         var who = el('div', 'rep-who');
         who.appendChild(el('span', 'qa-who-t', 'Gönderen'));
-        who.appendChild(el('b', '', nm(r.from)));
+        who.appendChild(GR2.avatar(r.from, nm(r.from), 's24')); who.appendChild(el('b', '', nm(r.from)));
         c.appendChild(who);
         var ab = el('div', 'rep-who');
         ab.appendChild(el('span', 'qa-who-t', 'Hakkında'));
-        ab.appendChild(el('b', '', nm(r.target)));
+        ab.appendChild(GR2.avatar(r.target, nm(r.target), 's24')); ab.appendChild(el('b', '', nm(r.target)));
         c.appendChild(ab);
         c.appendChild(el('div', 'rep-text', r.text));
         var act = el('div', 'arow-act');

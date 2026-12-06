@@ -190,6 +190,7 @@
     stopLocks();
     destroyPanel();
     if (GR2.mailbox) GR2.mailbox.stop();
+    if (GR2.photos) GR2.photos.stop();
     if (GR2.notify) GR2.notify.stop();
     if (!fu) {
       user = null; current = null; locks = {};
@@ -247,7 +248,9 @@
 
   // ---------- Uygulama kabuğu ----------
   function enterApp() {
-    $('#chip').textContent = (isT() ? 'Öğretmen · ' : 'Öğrenci · ') + user.ad;
+    var chipEl = $('#chip'); chipEl.textContent = '';
+    chipEl.appendChild(GR2.avatar(user.uid, user.ad, 's24'));
+    chipEl.appendChild(document.createTextNode(' ' + (isT() ? 'Öğretmen · ' : 'Öğrenci · ') + user.ad));
     current = null;
     destroyPanel();
     GR2.syncClock(db, user.uid);   // sunucu saatiyle eşitle (süreler buna göre işler)
@@ -260,6 +263,7 @@
       if (unsubBadge) unsubBadge();
       unsubBadge = GR2.notify.subscribe(buildMenu);
     }
+    if (GR2.photos) GR2.photos.start(db);
     if (GR2.mailbox) GR2.mailbox.start({ db: db, user: user, isT: isT() });
   }
 
@@ -267,8 +271,9 @@
 
   function buildMenu() {
     var m = $('#menu'); m.innerHTML = '';
+    PANELS.filter(function (p) { return p.always; }).forEach(function (p) { m.appendChild(menuItem(p)); });
     addGroup(m, isT() ? 'Öğrenci Panelleri' : 'Paneller');
-    PANELS.filter(function (p) { return !p.teacherOnly; }).forEach(function (p) { m.appendChild(menuItem(p)); });
+    PANELS.filter(function (p) { return !p.teacherOnly && !p.always; }).forEach(function (p) { m.appendChild(menuItem(p)); });
     addGroup(m, 'Öğretmen Panelleri');
     PANELS.filter(function (p) { return p.teacherOnly && !p.devOnly; }).forEach(function (p) { m.appendChild(menuItem(p)); });
     if (user && user.dev) {
@@ -280,16 +285,18 @@
   function menuItem(p) {
     var wrap = el('div', 'menu-item' + (current === p.key ? ' active' : ''));
     var btn = el('button', 'menu-link'); btn.type = 'button';
-    btn.appendChild(el('span', 'ico', p.icon));
+    var ico = el('span', 'ico');
+    if (p.key === 'hesabim' && user) ico.appendChild(GR2.avatar(user.uid, user.ad, 's24')); else ico.textContent = p.icon;
+    btn.appendChild(ico);
     btn.appendChild(el('span', '', p.title));
-    var locked = !isT() && (p.teacherOnly || locks[p.key]);
+    var locked = !isT() && !p.always && (p.teacherOnly || locks[p.key]);
     if (locked) { btn.classList.add('locked'); btn.appendChild(el('span', 'lock', '🔒')); }
     else if (GR2.notify && GR2.notify.badges[p.key]) btn.appendChild(el('span', 'udot', ''));
     btn.addEventListener('click', function () { openPanel(p.key); });
     wrap.appendChild(btn);
 
     // Öğretmen: Türkçe panellerin kilidini açıp kapatabilir
-    if (isT() && !p.teacherOnly) {
+    if (isT() && !p.teacherOnly && !p.always) {
       var sw = el('label', 'switch');
       sw.title = 'Açık / Kilitli';
       var cb = document.createElement('input');
@@ -372,7 +379,7 @@
     if (!isT() && p.teacherOnly) {
       return setContent(p.title, lockScreen('Kilitli', 'Bu bölüm yalnızca öğretmenler içindir.'));
     }
-    if (!isT() && locks[p.key]) {
+    if (!isT() && !p.always && locks[p.key]) {
       return setContent(p.title, lockScreen('Bakımda', 'Bu bölüm şu anda kilitli. Öğretmenin açtığında kullanabilirsin.'));
     }
     // Gerçek içeriği olan paneller (common.js / assignments.js içinde tanımlı)

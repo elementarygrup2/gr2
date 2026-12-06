@@ -13,6 +13,7 @@ function emailFor(loginName) { return toAscii(loginName) + EMAIL_DOMAIN; }
 // teacherOnly: sadece öğretmen kullanabilir
 // Öğrenci panellerini öğretmen kilitleyip açabilir
 var PANELS = [
+  { key: "hesabim",      title: "Hesabım",       icon: "👤", teacherOnly: false, always: true },
   { key: "odevlerim",    title: "Ödevlerim",     icon: "📚", teacherOnly: false },
   { key: "kisaetk",      title: "Kısa Etkinlik", icon: "⚡", teacherOnly: false },
   { key: "sohbet",       title: "Sohbet",        icon: "💬", teacherOnly: false },

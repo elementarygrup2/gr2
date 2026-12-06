@@ -109,6 +109,7 @@
     rows.slice(0, 3).forEach(function (r, i) {
       var p = el('button', 'pod p' + (i + 1)); p.type = 'button';
       p.appendChild(el('span', 'pm', meds[i]));
+      p.appendChild(GR2.avatar(r.uid, r.ad, 's40'));
       p.appendChild(el('span', 'pn', r.ad));
       p.appendChild(el('span', 'ps', r.correct + ' / ' + n));
       p.appendChild(el('span', 'pt', fmtT(r.total)));
@@ -187,6 +188,7 @@
     function rowBtn(r, rank, hit) {
       var b = el('button', 'rrow' + (hit ? ' hit' : '')); b.type = 'button';
       b.appendChild(el('span', 'rk', String(rank)));
+      b.appendChild(GR2.avatar(r.uid, r.ad, 's32'));
       var nm = el('span', 'nm');
       nm.appendChild(el('span', 'nm-t', r.ad));
       nm.appendChild(A.bar(pctOf(r) * 100, pctOf(r) >= 0.7 ? 'good' : pctOf(r) >= 0.5 ? 'mid' : 'risk'));
@@ -199,6 +201,7 @@
     function otherRow(s, g, hit) {
       var b = el('div', 'rrow muted' + (hit ? ' hit' : ''));
       b.appendChild(el('span', 'rk', g.rk));
+      b.appendChild(GR2.avatar(s.uid, s.ad, 's32'));
       b.appendChild(el('span', 'nm', s.ad));
       b.appendChild(el('span', 'tm', g.label));
       return b;

@@ -676,6 +676,7 @@
     top.forEach(function (r, i) {
       var row = el('div', 'lb-row' + (i < 3 ? ' p' + (i + 1) : '') + (myUid && r.uid === myUid ? ' me' : ''));
       row.appendChild(el('span', 'lb-rank', String(i + 1)));
+      row.appendChild(GR2.avatar(r.uid, r.ad, 's28'));
       row.appendChild(el('span', 'lb-name', r.ad));
       row.appendChild(el('span', 'lb-score', r.c + ' ✔ · ' + (Math.round(r.t * 10) / 10) + ' sn'));
       box.appendChild(row);
@@ -881,6 +882,7 @@
       if (mine >= 0 && !inTop) {
         var row = el('div', 'lb-row me sep');
         row.appendChild(el('span', 'lb-rank', String(mine + 1)));
+        row.appendChild(GR2.avatar(uid, ctx.user.ad, 's28'));
         row.appendChild(el('span', 'lb-name', ctx.user.ad));
         row.appendChild(el('span', 'lb-score', ranks[mine].c + ' ✔ · ' + (Math.round(ranks[mine].t * 10) / 10) + ' sn'));
         c.appendChild(row);

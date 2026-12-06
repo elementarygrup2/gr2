@@ -1,11 +1,12 @@
 // =====================================================
-// GR2 - Mesaj kutusu (sadece öğrenci)  : sağ üstteki ✉ düğmesi
-// Gelen ve gönderilen mesajları listeler; dokununca o sohbet açılır.
+// GR2 - Mesaj kutusu (herkes): sağ üstteki ✉ düğmesi — Instagram tarzı sohbet listesi
+// Her kişi için tek satır: avatar, ad, son mesaj, saat, okunmamış noktası.
+// Satıra dokununca o sohbet açılır. "Yeni mesaj" sohbet listesini açar.
 // =====================================================
 (function () {
   'use strict';
   var GR2 = window.GR2, el = GR2.el;
-  var M = GR2.mailbox = { stops: [], to: [], from: [], tab: 'in', ctx: null, dir: {} };
+  var M = GR2.mailbox = { stops: [], to: [], from: [], ctx: null, dir: {}, q: '' };
 
   function tsMs(t) { if (t == null) return null; if (typeof t === 'number') return t; return t.toMillis ? t.toMillis() : null; }
   function $(id) { return document.getElementById(id); }
@@ -14,78 +15,101 @@
     qs.forEach(function (d) { var x = d.data({ serverTimestamps: 'estimate' }); x.id = d.id; x.ms = tsMs(x.at) || GR2.now(); a.push(x); });
     return a;
   }
-  // sohbet anahtarı: 'T' (Pembe Hoca) ya da diğer öğrencinin uid'si
-  function keyOf(m, me) {
-    if (m.cid && m.cid.indexOf('T_') === 0) return 'T';
-    return m.from === me ? m.to : m.from;
+  function nameOf(key) { return M.dir[key] ? M.dir[key].ad : 'Kullanıcı'; }
+  function short(ms) {
+    var s = GR2.fmtKktc(ms), n = GR2.fmtKktc(GR2.now());
+    return s.slice(0, 10) === n.slice(0, 10) ? s.slice(11) : s.slice(0, 5);
   }
-  function nameOf(key) { return key === 'T' ? 'Pembe Hoca' : (M.dir[key] || 'Sınıf arkadaşın'); }
+  function fold(s) { return GR2.ana ? GR2.ana.fold(s) : String(s).toLocaleLowerCase('tr'); }
 
   M.start = function (ctx) {
     M.stop();
     M.ctx = ctx;
     var db = ctx.db, me = ctx.user.uid, btn = $('mailBtn'), panel = $('mailPanel');
-    if (!btn || ctx.isT) return;
+    if (!btn) return;
     btn.hidden = false;
-    btn.onclick = function (e) { e.stopPropagation(); panel.hidden = !panel.hidden; if (!panel.hidden) render(); };
+    btn.onclick = function (e) { e.stopPropagation(); panel.hidden = !panel.hidden; if (!panel.hidden) { M.q = ''; render(true); } };
     panel.onclick = function (e) { e.stopPropagation(); };
     M.docClick = function (e) { if (!panel.hidden && !panel.contains(e.target) && e.target !== btn) panel.hidden = true; };
     document.addEventListener('click', M.docClick);
-    GR2.notify.loadDirectory(db).then(function (a) { a.forEach(function (d) { M.dir[d.uid] = d.ad; }); render(); }).catch(function () {});
+    GR2.notify.loadDirectory(db).then(function (a) { a.forEach(function (d) { M.dir[d.uid] = d; }); render(); }).catch(function () {});
     M.stops.push(db.collection('messages').where('to', '==', me).onSnapshot(function (qs) { M.to = pack(qs); render(); }, function () {}));
     M.stops.push(db.collection('messages').where('from', '==', me).onSnapshot(function (qs) { M.from = pack(qs); render(); }, function () {}));
-    M.stops.push(GR2.notify.subscribe(render));
+    M.stops.push(GR2.notify.subscribe(function () { render(); }));
   };
 
   M.stop = function () {
     M.stops.forEach(function (f) { try { f(); } catch (e) {} });
-    M.stops = []; M.to = []; M.from = []; M.ctx = null;
+    M.stops = []; M.to = []; M.from = []; M.ctx = null; M.q = '';
     if (M.docClick) { document.removeEventListener('click', M.docClick); M.docClick = null; }
     var b = $('mailBtn'), p = $('mailPanel');
-    if (b) { b.hidden = true; b.onclick = null; }
-    if (p) { p.hidden = true; p.innerHTML = ''; }
+    if (b) { b.hidden = true; b.onclick = null; var d = b.querySelector('.udot'); if (d) d.remove(); }
+    if (p) { p.hidden = true; p.innerHTML = ''; p.onclick = null; }
   };
 
-  function render() {
+  // sohbetler: karşı kişiye göre grupla, son mesaja göre sırala
+  function threads(me) {
+    var by = {};
+    M.to.concat(M.from).forEach(function (m) {
+      var key = m.from === me ? m.to : m.from;
+      if (!by[key] || by[key].ms < m.ms) by[key] = m;
+    });
+    return Object.keys(by).map(function (k) { return { key: k, last: by[k] }; })
+      .sort(function (a, b) { return b.last.ms - a.last.ms; });
+  }
+
+  function open(key) {
+    var d = M.dir[key] || {};
+    GR2.pendingChat = { key: key, name: nameOf(key), staff: d.staff || '', teacher: d.staff === 'Öğretmen', seenKey: key };
+    $('mailPanel').hidden = true;
+    if (GR2.goPanel) GR2.goPanel('sohbet');
+  }
+
+  var searchFocus = false;
+  function render(focus) {
     var ctx = M.ctx, panel = $('mailPanel'), btn = $('mailBtn');
     if (!ctx || !panel) return;
     var me = ctx.user.uid, N = GR2.notify;
-    // düğme üstündeki nokta
-    var dot = btn.querySelector('.udot');
-    var any = N.anyUnread();
+    var dot = btn.querySelector('.udot'), any = N.anyUnread();
     if (any && !dot) btn.appendChild(el('span', 'udot', ''));
     if (!any && dot) dot.remove();
     if (panel.hidden) return;
 
+    var keep = panel.querySelector('.mp-search'), hadFocus = keep && document.activeElement === keep;
     panel.innerHTML = '';
     var h = el('div', 'mp-head');
-    h.appendChild(el('b', '', '✉ Mesaj Kutusu'));
-    var x = el('button', 'sbtn', 'Kapat'); x.type = 'button'; x.onclick = function () { panel.hidden = true; };
+    h.appendChild(el('b', '', 'Mesajlar'));
+    var nw = el('button', 'sbtn', '✏️ Yeni mesaj'); nw.type = 'button';
+    nw.onclick = function () { panel.hidden = true; if (GR2.goPanel) GR2.goPanel('sohbet'); };
+    h.appendChild(nw);
+    var x = el('button', 'sbtn', '✕'); x.type = 'button'; x.setAttribute('aria-label', 'Kapat'); x.onclick = function () { panel.hidden = true; };
     h.appendChild(x); panel.appendChild(h);
-    var tabs = el('div', 'mp-tabs');
-    [['in', 'Gelen'], ['out', 'Gönderilen']].forEach(function (t) {
-      var b = el('button', 'fchip' + (M.tab === t[0] ? ' on' : ''), t[1]); b.type = 'button';
-      b.onclick = function () { M.tab = t[0]; render(); };
-      tabs.appendChild(b);
-    });
-    panel.appendChild(tabs);
-    var list = (M.tab === 'in' ? M.to : M.from).slice().sort(function (a, b) { return b.ms - a.ms; }).slice(0, 60);
+
+    var inp = document.createElement('input');
+    inp.type = 'search'; inp.className = 'mp-search'; inp.placeholder = 'Ara'; inp.value = M.q; inp.autocomplete = 'off';
+    inp.setAttribute('aria-label', 'Sohbetlerde ara');
+    inp.oninput = function () { M.q = inp.value; render(); };
+    panel.appendChild(inp);
+    if (hadFocus || focus === 'search') setTimeout(function () { inp.focus(); var l = inp.value.length; try { inp.setSelectionRange(l, l); } catch (e) {} }, 0);
+
+    var list = threads(me), f = fold(M.q.trim());
+    if (f) list = list.filter(function (t) { return fold(nameOf(t.key)).indexOf(f) >= 0 || fold(t.last.text || '').indexOf(f) >= 0; });
     var box = el('div', 'mp-list');
-    if (!list.length) box.appendChild(el('div', 'empty', M.tab === 'in' ? 'Henüz gelen mesaj yok.' : 'Henüz mesaj göndermedin.'));
-    list.forEach(function (m) {
-      var key = keyOf(m, me);
-      var it = el('button', 'mp-item'); it.type = 'button';
+    if (!list.length) box.appendChild(el('div', 'empty', f ? 'Sonuç bulunamadı.' : 'Henüz mesajın yok. "Yeni mesaj" ile birine yaz.'));
+    list.forEach(function (t) {
+      var m = t.last, un = N.unread(t.key);
+      var it = el('button', 'mp-item' + (un ? ' unread' : '')); it.type = 'button';
+      it.appendChild(GR2.avatar(t.key, nameOf(t.key), 's48'));
       var b = el('div', 'mp-b');
-      b.appendChild(el('div', 'mp-n', (M.tab === 'in' ? 'Gönderen: ' : 'Alıcı: ') + nameOf(key)));
-      b.appendChild(el('div', 'mp-t', m.deleted ? '🚫 Bu mesaj silindi' : m.text));
-      b.appendChild(el('div', 'mp-d', GR2.fmtKktc(m.ms)));
+      var nr = el('div', 'mp-n', nameOf(t.key));
+      var st = M.dir[t.key] && M.dir[t.key].staff;
+      if (st) nr.appendChild(el('span', 'ctag', st));
+      b.appendChild(nr);
+      var prev = m.deleted ? '🚫 Mesaj silindi' : ((m.from === me ? 'Sen: ' : '') + m.text);
+      b.appendChild(el('div', 'mp-t', prev + ' · ' + short(m.ms)));
       it.appendChild(b);
-      if (M.tab === 'in' && m.ms > (N.seen['c_' + key] || 0) && !m.deleted) it.appendChild(el('span', 'udot', ''));
-      it.onclick = function () {
-        panel.hidden = true;
-        GR2.pendingChat = { key: key, name: nameOf(key), teacher: key === 'T', seenKey: key };
-        if (GR2.goPanel) GR2.goPanel('sohbet');
-      };
+      if (un) it.appendChild(el('span', 'udot', ''));
+      it.onclick = function () { open(t.key); };
       box.appendChild(it);
     });
     panel.appendChild(box);

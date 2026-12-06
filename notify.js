@@ -5,9 +5,9 @@
 //   - Öğretmen girişinde isim rehberi (directory) otomatik eşitlenir
 //
 // Firestore:
-//   inbox/{alıcı}   alıcı = öğrenci uid ya da 'teacher'. Alanlar: f_{gönderici} = son mesaj zamanı ('f_T' = öğretmen)
-//   seen/{kişi}     kişi = uid ya da 'teacher'. Alanlar: c_{sohbet} = en son okuma zamanı (ms)
-//   directory/{uid} { ad }  öğrenci isim rehberi (numara içermez)
+//   inbox/{alıcı uid}  Alanlar: f_{gönderici uid} = son mesaj zamanı
+//   seen/{kişi uid}    Alanlar: c_{karşı uid} = en son okuma zamanı (ms)
+//   directory/{uid}    { ad[, staff] }  isim rehberi (numara içermez); staff = 'Öğretmen' | 'Geliştirici'
 // =====================================================
 (function () {
   'use strict';
@@ -22,7 +22,7 @@
   };
   function emit() { N.subs.slice().forEach(function (f) { try { f(); } catch (e) { console.warn(e); } }); }
 
-  // Sohbet anahtarı: öğretmen = 'T', öğrenci = uid
+  // Sohbet anahtarı: karşı tarafın uid'si
   N.unread = function (key) {
     var t = tsMs(N.inbox['f_' + key]);
     if (!t) return false;
@@ -55,12 +55,11 @@
     emit();
   };
 
-  // who: kutu adı ('teacher' ya da uid)
   N.start = function (ctx) {
     N.stop();
     var db = ctx.db, uid = ctx.user.uid;
     N.isT = !!ctx.isT;
-    N.who = ctx.isT ? 'teacher' : uid;
+    N.who = uid;
     N.stops.push(db.collection('inbox').doc(N.who).onSnapshot(function (s) {
       N.inbox = s.exists ? (s.data({ serverTimestamps: 'estimate' }) || {}) : {};
       refresh();
@@ -75,33 +74,42 @@
         qs.forEach(function (d) { var x = d.data({ serverTimestamps: 'estimate' }); x.id = d.id; a.push(x); });
         N.reports = a; refresh();
       }, function () {}));
-      syncDirectory(db);
+      N.syncP = syncDirectory(db);
     }
   };
 
-  // Öğretmen girince: users (öğrenciler) ile directory'yi eşitle
+  // Öğretmen girince: users ile directory'yi eşitle.
+  // Öğrenciler + öğrencilerin yazabildiği öğretmen hesapları (yedek geliştirici gizli: users belgesinde dev: true).
   function syncDirectory(db) {
-    Promise.all([db.collection('users').where('role', '==', 'student').get(), db.collection('directory').get()]).then(function (r) {
-      var have = {}, b = db.batch(), n = 0;
-      r[1].forEach(function (d) { have[d.id] = d.data().ad; });
-      var seen = {};
+    return Promise.all([db.collection('users').get(), db.collection('directory').get()]).then(function (r) {
+      var have = {}, want = {}, b = db.batch(), cnt = 0;
+      r[1].forEach(function (d) { var x = d.data(); have[d.id] = (x.ad || '') + '|' + (x.staff || ''); });
       r[0].forEach(function (d) {
-        var ad = d.data().ad || '?'; seen[d.id] = true;
-        if (have[d.id] !== ad) { b.set(db.collection('directory').doc(d.id), { ad: ad }); n++; }
+        var x = d.data(), ad = x.ad || '?';
+        if (x.role === 'student') want[d.id] = { ad: ad };
+        else if (x.role === 'teacher' && x.dev !== true) want[d.id] = { ad: ad, staff: x.loginName === 'gelistirici' ? 'Geliştirici' : 'Öğretmen' };
       });
-      Object.keys(have).forEach(function (id) { if (!seen[id]) { b.delete(db.collection('directory').doc(id)); n++; } });
-      if (n) return b.commit();
+      Object.keys(want).forEach(function (id) {
+        var w = want[id];
+        if (have[id] !== w.ad + '|' + (w.staff || '')) { b.set(db.collection('directory').doc(id), w); cnt++; }
+      });
+      Object.keys(have).forEach(function (id) { if (!want[id]) { b.delete(db.collection('directory').doc(id)); cnt++; } });
+      if (cnt) return b.commit().then(function () { N.dir = null; });
     }).catch(function (e) { console.warn('Rehber eşitlenemedi', e); });
   }
 
   // Öğrenci/öğretmen: rehberi oku (öğrenci listesi, alfabetik)
   N.loadDirectory = function (db) {
     if (N.dir) return Promise.resolve(N.dir);
-    return db.collection('directory').get().then(function (qs) {
-      var a = [];
-      qs.forEach(function (d) { a.push({ uid: d.id, ad: d.data().ad || '?' }); });
-      a.sort(function (x, y) { return x.ad.localeCompare(y.ad, 'tr'); });
-      N.dir = a; return a;
+    // öğretmen girişinde önce rehber eşitlenir, sonra okunur
+    return (N.syncP || Promise.resolve()).then(function () {
+      if (N.dir) return N.dir;
+      return db.collection('directory').get().then(function (qs) {
+        var a = [];
+        qs.forEach(function (d) { var x = d.data(); a.push({ uid: d.id, ad: x.ad || '?', staff: x.staff || '' }); });
+        a.sort(function (x, y) { return x.ad.localeCompare(y.ad, 'tr'); });
+        N.dir = a; return a;
+      });
     });
   };
 })();

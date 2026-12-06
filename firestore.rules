@@ -18,6 +18,16 @@ service cloud.firestore {
       return signedIn() && request.auth.token.email == 'gelistirici@gr2.sinif';
     }
 
+    // Geliştirici: yukarıdaki hesap + users belgesinde dev: true olan öğretmen hesabı (yedek geliştirici).
+    // users belgesini sadece geliştirici (isAdmin) değiştirebildiği için dev alanını kimse kendine ekleyemez.
+    function isDev() {
+      return isAdmin()
+        || (signedIn()
+            && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+            && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'teacher'
+            && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('dev', false) == true);
+    }
+
     // ---------------- Kullanıcılar ----------------
     match /users/{uid} {
       allow read: if signedIn() && (request.auth.uid == uid || isTeacher());
@@ -169,16 +179,33 @@ service cloud.firestore {
       allow write: if isTeacher() || isAdmin();
     }
 
-    // Mesajlar: gerçekten silinmez; gönderen sadece "silindi" işareti koyabilir. Öğretmen sadece öğretmenle yapılan (T_) sohbetleri okur.
+    // Mesajlar: gerçekten silinmez; gönderen "silindi" işareti koyabilir ya da metni düzenleyebilir (ilk hali saklanır); taraflar tepki bırakabilir.
+    // Her sohbet iki hesap arasındadır (cid = iki uid'nin sıralı birleşimi). Öğretmen hesapları (Pembe Hoca, Geliştirici...)
+    // birbirinden ayrıdır: bir hesabın sohbetini diğer öğretmen hesabı okuyamaz. Tüm sohbetleri sadece geliştirici (isDev) okuyabilir.
     match /messages/{mid} {
       allow get, list: if signedIn()
-        && ((resource.data.cid.matches('T_.*') && isTeacher())
-            || resource.data.cid.matches('.*' + request.auth.uid + '.*'));
-      // Gönderen kendi mesajını "silindi" yapabilir (metin veritabanında kalır, ekranda gizlenir)
-      allow update: if signedIn()
-        && resource.data.from == request.auth.uid
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['deleted'])
-        && request.resource.data.deleted == true;
+        && (resource.data.cid.matches('.*' + request.auth.uid + '.*')
+            || resource.data.from == request.auth.uid
+            || resource.data.to == request.auth.uid
+            || isDev());
+      allow update: if signedIn() && (
+        (resource.data.from == request.auth.uid
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['deleted'])
+          && request.resource.data.deleted == true)
+        || (resource.data.from == request.auth.uid
+          && resource.data.get('deleted', false) == false
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['text', 'edited', 'orig'])
+          && request.resource.data.edited == true
+          && request.resource.data.text is string
+          && request.resource.data.text.size() >= 1
+          && request.resource.data.text.size() <= 1000
+          && request.resource.data.orig == resource.data.get('orig', resource.data.text))
+        || (resource.data.cid.matches('.*' + request.auth.uid + '.*')
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['reactions'])
+          && request.resource.data.get('reactions', {}).diff(resource.data.get('reactions', {})).affectedKeys().hasOnly([request.auth.uid])
+          && (!(request.auth.uid in request.resource.data.get('reactions', {}))
+              || request.resource.data.reactions[request.auth.uid] in ['❤️', '👍', '👏', '😎', '😡', '😞', '😭']))
+      );
       allow create: if signedIn()
         && (isTeacher() || !chatLocked())
         && request.resource.data.keys().hasOnly(['cid', 'from', 'to', 'text', 'at'])
@@ -188,38 +215,25 @@ service cloud.firestore {
         && request.resource.data.text.size() >= 1
         && request.resource.data.text.size() <= 1000
         && request.resource.data.to is string
-        && (
-          // öğrenci -> öğretmen
-          (isStudent() && request.resource.data.to == 'teacher'
-            && request.resource.data.cid == 'T_' + request.auth.uid)
-          // öğretmen -> öğrenci
-          || (isTeacher() && request.resource.data.to != 'teacher'
-            && request.resource.data.cid == 'T_' + request.resource.data.to)
-          // öğrenci -> öğrenci
-          || (isStudent() && request.resource.data.to != 'teacher'
-            && request.resource.data.to != request.auth.uid
-            && request.resource.data.cid == (request.auth.uid < request.resource.data.to
-                 ? request.auth.uid + '_' + request.resource.data.to
-                 : request.resource.data.to + '_' + request.auth.uid))
-        );
+        && request.resource.data.to != request.auth.uid
+        && request.resource.data.cid == (request.auth.uid < request.resource.data.to
+             ? request.auth.uid + '_' + request.resource.data.to
+             : request.resource.data.to + '_' + request.auth.uid);
     }
 
     // Okunmamış noktası: alıcının kutusuna sadece kendi (gönderen) alanını yazabilirsin
-    function inboxField() {
-      return isTeacher() ? 'f_T' : 'f_' + request.auth.uid;
-    }
     match /inbox/{who} {
-      allow read: if signedIn() && (who == request.auth.uid || (who == 'teacher' && isTeacher()));
+      allow read: if signedIn() && who == request.auth.uid;
       allow create: if signedIn() && who != request.auth.uid
-        && request.resource.data.keys().hasOnly([inboxField()])
-        && request.resource.data[inboxField()] == request.time;
+        && request.resource.data.keys().hasOnly(['f_' + request.auth.uid])
+        && request.resource.data['f_' + request.auth.uid] == request.time;
       allow update: if signedIn() && who != request.auth.uid
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([inboxField()])
-        && request.resource.data[inboxField()] == request.time;
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['f_' + request.auth.uid])
+        && request.resource.data['f_' + request.auth.uid] == request.time;
     }
-    // "Okundu" bilgisi: herkes kendi belgesine ('teacher' belgesine öğretmenler)
+    // "Okundu" bilgisi: herkes sadece kendi belgesine
     match /seen/{who} {
-      allow read, write: if signedIn() && (who == request.auth.uid || (who == 'teacher' && isTeacher()));
+      allow read, write: if signedIn() && who == request.auth.uid;
     }
 
     // Report: öğrenci gönderir (sadece oluşturabilir), sadece öğretmen okur / okundu yapar / siler
@@ -236,6 +250,20 @@ service cloud.firestore {
         && request.resource.data.text.size() >= 1
         && request.resource.data.text.size() <= 1000
         && request.resource.data.at == request.time;
+    }
+
+    // Profil fotoğrafları: herkes okur; herkes sadece kendi fotoğrafını koyar / kaldırır (küçük JPEG).
+    // Öğretmenler ve geliştirici uygunsuz bir fotoğrafı silebilir.
+    match /photos/{uid} {
+      allow read: if signedIn();
+      allow create, update: if signedIn() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['p', 'ad', 'at'])
+        && request.resource.data.p is string
+        && request.resource.data.p.size() <= 24000
+        && request.resource.data.p.matches('data:image/jpeg;base64,.*')
+        && request.resource.data.ad == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.ad
+        && request.resource.data.at == request.time;
+      allow delete: if signedIn() && (request.auth.uid == uid || isTeacher());
     }
 
     // Diğer her şey kapalıdır. Tanımlanmayan her şey
