@@ -80,7 +80,7 @@
       HOST.fire();
     }, function (e) {
       HOST.L = { phase: 'idle' };
-      HOST.err = isPerm(e) ? 'Permission denied. Make sure the latest firestore.rules is published in Firebase.' : errCode(e);
+      HOST.err = isPerm(e) ? 'Erişim reddedildi. Güncel firestore.rules dosyasının Firebase\'de yayınlandığından emin ol.' : errCode(e);
       HOST.fire();
     });
     HOST.timer = setInterval(HOST.tick, 250);
@@ -241,7 +241,7 @@
       if (alive && view === 'list' && !isLive()) renderList();
     }, function (e) {
       loaded = true;
-      listErr = isPerm(e) ? 'Permission denied. Make sure the latest firestore.rules is published in Firebase.' : errCode(e);
+      listErr = isPerm(e) ? 'Erişim reddedildi. Güncel firestore.rules dosyasının Firebase\'de yayınlandığından emin ol.' : errCode(e);
       if (alive && view === 'list') renderList();
     });
 
@@ -262,13 +262,13 @@
 
     // ---------- Liste ----------
     var ST = {
-      draft: { t: 'Draft', c: 'draft' }, ready: { t: 'Ready', c: 'open' },
-      live: { t: 'LIVE', c: 'closing' }, ended: { t: 'Ended', c: 'closed' }
+      draft: { t: 'Taslak', c: 'draft' }, ready: { t: 'Hazır', c: 'open' },
+      live: { t: 'CANLI', c: 'closing' }, ended: { t: 'Bitti', c: 'closed' }
     };
     function runAct(b, fn) {
       if (busy) return; busy = true; b.disabled = true;
       Promise.resolve().then(fn).catch(function (e) {
-        ctx.toast(e && e.message === 'busy' ? 'Another event is already live.' : 'Error: ' + (isPerm(e) ? 'permission denied (latest firestore.rules published?)' : errCode(e)));
+        ctx.toast(e && e.message === 'busy' ? 'Başka bir etkinlik zaten canlı.' : 'Hata: ' + (isPerm(e) ? 'erişim reddedildi (güncel firestore.rules yayınlandı mı?)' : errCode(e)));
       }).then(function () { busy = false; if (alive) b.disabled = false; });
     }
 
@@ -280,31 +280,31 @@
       top.appendChild(el('span', '', a.title || '(untitled)'));
       top.appendChild(el('span', 'bdg st-' + st.c, st.t));
       main.appendChild(top);
-      main.appendChild(el('div', 'arow-meta', a.numQuestions + ' questions · ' + a.numOptions + ' options · ' + (a.defaultSec || '?') + ' s default'));
+      main.appendChild(el('div', 'arow-meta', a.numQuestions + ' soru · ' + a.numOptions + ' şık · varsayılan ' + (a.defaultSec || '?') + ' sn'));
       var act = el('div', 'arow-act');
       if (a.status === 'draft') {
-        act.appendChild(btn('sbtn pri', 'Edit', function () { openEditor(a.id); }));
+        act.appendChild(btn('sbtn pri', 'Düzenle', function () { openEditor(a.id); }));
       } else if (a.status === 'ready') {
         var sb = btn('sbtn pri', '▶ Start event', null);
         sb.addEventListener('click', function () {
           GR2.confirm({
-            title: 'Start "' + a.title + '"?',
-            text: 'Students who open "Kısa Etkinlik" will join immediately. Keep this page open on your device during the whole event.',
-            ok: 'Start event', cancel: 'Cancel'
+            title: '"' + a.title + '" başlatılsın mı?',
+            text: '"Kısa Etkinlik" panelini açan öğrenciler hemen katılır. Etkinlik boyunca bu sayfayı cihazında açık tut.',
+            ok: 'Etkinliği başlat', cancel: 'Vazgeç'
           }).then(function (y) { if (y) runAct(sb, function () { return HOST.begin(a); }); });
         });
         act.appendChild(sb);
       }
-      if (a.status !== 'live') act.appendChild(btn('sbtn dan', 'Delete', function () { removeEvent(a); }));
+      if (a.status !== 'live') act.appendChild(btn('sbtn dan', 'Sil', function () { removeEvent(a); }));
       row.appendChild(main); row.appendChild(act);
       return row;
     }
 
     function removeEvent(a) {
       GR2.confirm({
-        title: 'Delete event?',
-        text: '"' + (a.title || 'Untitled') + '" will be deleted permanently' + (a.status === 'ended' ? ', together with all answers and its analysis' : '') + '. This cannot be undone.',
-        ok: 'Delete', cancel: 'Cancel', danger: true
+        title: 'Etkinlik silinsin mi?',
+        text: '"' + (a.title || 'Başlıksız') + '" kalıcı olarak silinecek' + (a.status === 'ended' ? ', tüm cevapları ve analiziyle birlikte' : '') + '. Bu işlem geri alınamaz.',
+        ok: 'Sil', cancel: 'Vazgeç', danger: true
       }).then(function (yes) {
         if (!yes || busy) return;
         busy = true;
@@ -320,8 +320,8 @@
           b.delete(db.collection('eventContent').doc(a.id));
           b.delete(db.collection('events').doc(a.id));
           return b.commit();
-        }).then(function () { ctx.toast('Event deleted.'); })
-          .catch(function (e) { ctx.toast('Could not delete: ' + (isPerm(e) ? 'permission denied' : errCode(e))); })
+        }).then(function () { ctx.toast('Etkinlik silindi.'); })
+          .catch(function (e) { ctx.toast('Silinemedi: ' + (isPerm(e) ? 'permission denied' : errCode(e))); })
           .then(function () { busy = false; });
       });
     }
@@ -330,16 +330,16 @@
       view = 'list'; ctl = null; stopAns();
       host.innerHTML = '';
       var card = el('div', 'card');
-      card.appendChild(el('h2', 'neon-italic y', 'Create Short Event'));
-      card.appendChild(el('p', 'desc', 'Kahoot-style live quiz. Set a time limit for every question. A ready event cannot be edited, only deleted.'));
+      card.appendChild(el('h2', 'neon-italic y', 'Kısa Etkinlik Oluştur'));
+      card.appendChild(el('p', 'desc', 'Kahoot tarzı canlı yarışma. Her soru için süre belirle. Hazır duruma geçen etkinlik düzenlenemez, sadece silinebilir.'));
       if (listErr) card.appendChild(el('p', 'err', listErr));
       if (HOST.err) card.appendChild(el('p', 'err', HOST.err));
       var drafts = items.filter(function (a) { return a.status === 'draft'; });
-      if (drafts.length) card.appendChild(el('div', 'notice warn', '📝 You have ' + drafts.length + (drafts.length === 1 ? ' draft' : ' drafts') + '. Mark it ready when it is finished.'));
-      card.appendChild(btn('btn inline', '＋ New event', function () { openEditor(null); }));
-      if (!loaded) card.appendChild(el('div', 'empty', 'Loading…'));
-      else if (!items.length && !listErr) card.appendChild(el('div', 'empty', 'No events yet. Press "New event" to create one.'));
-      [['draft', 'Drafts'], ['ready', 'Ready to start'], ['ended', 'Ended']].forEach(function (g) {
+      if (drafts.length) card.appendChild(el('div', 'notice warn', '📝 Elinde ' + drafts.length + (drafts.length === 1 ? ' taslak' : ' taslak') + '. Bittiğinde hazır duruma getir.'));
+      card.appendChild(btn('btn inline', '＋ Yeni etkinlik', function () { openEditor(null); }));
+      if (!loaded) card.appendChild(el('div', 'empty', 'Yükleniyor…'));
+      else if (!items.length && !listErr) card.appendChild(el('div', 'empty', 'Henüz etkinlik yok. Oluşturmak için "Yeni etkinlik"e bas.'));
+      [['draft', 'Taslaklar'], ['ready', 'Başlatılmaya hazır'], ['ended', 'Bitti']].forEach(function (g) {
         var list = items.filter(function (a) { return a.status === g[0]; });
         if (!list.length) return;
         card.appendChild(el('h3', 'sec-title', g[1]));
@@ -353,7 +353,7 @@
       if (!id) { ed = { id: null, title: '', n: '', k: 4, sec: 20, questions: [] }; view = 'editor'; renderStep1(); return; }
       var a = items.filter(function (x) { return x.id === id; })[0];
       if (!a || a.status !== 'draft') return;
-      host.innerHTML = ''; host.appendChild(el('div', 'card', 'Loading draft…'));
+      host.innerHTML = ''; host.appendChild(el('div', 'card', 'Taslak yükleniyor…'));
       db.collection('eventContent').doc(id).get().then(function (s) {
         if (!alive) return;
         var qs = s.exists ? (s.data().questions || []) : [];
@@ -364,7 +364,7 @@
           ed.questions.push({ text: q.text || '', options: opts, correct: typeof q.correct === 'number' ? q.correct : -1, sec: (a.limits && a.limits[i]) || ed.sec });
         }
         view = 'editor'; renderStep1();
-      }).catch(function (e) { ctx.toast('Could not load draft: ' + errCode(e)); renderList(); });
+      }).catch(function (e) { ctx.toast('Taslak yüklenemedi: ' + errCode(e)); renderList(); });
     }
 
     function backBar(label, fn, title, sub) {
@@ -380,28 +380,28 @@
     function renderStep1() {
       host.innerHTML = ''; window.scrollTo(0, 0);
       var card = el('div', 'card');
-      card.appendChild(backBar('← Back', function () {
-        GR2.confirm({ title: 'Leave editor?', text: 'Anything you did not save will be lost.', ok: 'Leave', cancel: 'Stay', danger: true })
+      card.appendChild(backBar('← Geri', function () {
+        GR2.confirm({ title: 'Düzenleyiciden çıkılsın mı?', text: 'Kaydetmediğin her şey kaybolacak.', ok: 'Çık', cancel: 'Kal', danger: true })
           .then(function (y) { if (y) renderList(); });
-      }, ed.id ? 'Edit draft' : 'New event', 'Step 1 of 2 · Settings'));
-      var title = inp('text', ed.title, { maxlength: '80', placeholder: 'e.g. Unit 3 Quick Quiz', autocomplete: 'off' });
-      var n = inp('number', ed.n, { min: '1', max: '50', inputmode: 'numeric', placeholder: 'e.g. 10' });
+      }, ed.id ? 'Taslağı düzenle' : 'Yeni etkinlik', '1. adım / 2 · Ayarlar'));
+      var title = inp('text', ed.title, { maxlength: '80', placeholder: 'örn. 3. Ünite Mini Yarışma', autocomplete: 'off' });
+      var n = inp('number', ed.n, { min: '1', max: '50', inputmode: 'numeric', placeholder: 'örn. 10' });
       var k = document.createElement('select');
       [2, 3, 4, 5].forEach(function (v) {
-        var o = document.createElement('option'); o.value = v; o.textContent = v + ' options (' + LET.slice(0, v).split('').join(', ') + ')';
+        var o = document.createElement('option'); o.value = v; o.textContent = v + ' şık (' + LET.slice(0, v).split('').join(', ') + ')';
         if (v === ed.k) o.selected = true; k.appendChild(o);
       });
-      var sec = inp('number', ed.sec, { min: '5', max: '120', inputmode: 'numeric', placeholder: 'e.g. 20' });
-      card.appendChild(fld('Event title', title));
-      card.appendChild(fld('Number of questions (1-50)', n));
-      card.appendChild(fld('Options per question', k));
-      card.appendChild(fld('Default time per question (seconds, 5-120)', sec, 'You can change the time of each question in the next step.'));
+      var sec = inp('number', ed.sec, { min: '5', max: '120', inputmode: 'numeric', placeholder: 'örn. 20' });
+      card.appendChild(fld('Etkinlik başlığı', title));
+      card.appendChild(fld('Soru sayısı (1-50)', n));
+      card.appendChild(fld('Soru başına şık sayısı', k));
+      card.appendChild(fld('Soru başına varsayılan süre (saniye, 5-120)', sec, 'Her sorunun süresini sonraki adımda değiştirebilirsin.'));
       var err = el('p', 'err'); err.setAttribute('role', 'alert'); card.appendChild(err);
-      card.appendChild(btn('btn', 'Next: write the questions →', function () {
+      card.appendChild(btn('btn', 'Sonraki: soruları yaz →', function () {
         var t = title.value.trim(), nn = parseInt(n.value, 10), kk = parseInt(k.value, 10), ss = parseInt(sec.value, 10);
-        if (!t) return err.textContent = 'Please enter a title.';
-        if (!(nn >= 1 && nn <= 50)) return err.textContent = 'Number of questions must be between 1 and 50.';
-        if (!(ss >= 5 && ss <= 120)) return err.textContent = 'Default time must be between 5 and 120 seconds.';
+        if (!t) return err.textContent = 'Lütfen bir başlık yaz.';
+        if (!(nn >= 1 && nn <= 50)) return err.textContent = 'Soru sayısı 1 ile 50 arasında olmalı.';
+        if (!(ss >= 5 && ss <= 120)) return err.textContent = 'Varsayılan süre 5 ile 120 saniye arasında olmalı.';
         adjust(nn, kk, ss).then(function (ok) { if (!ok) return; ed.title = t; ed.n = nn; ed.k = kk; ed.sec = ss; renderStep2(); });
       }));
       host.appendChild(card);
@@ -426,18 +426,18 @@
         return true;
       }
       if (!loss) return Promise.resolve(apply());
-      return GR2.confirm({ title: 'Remove some text?', text: 'Reducing the number of questions or options will delete what you already wrote there.', ok: 'Continue', cancel: 'Cancel', danger: true })
+      return GR2.confirm({ title: 'Bazı yazılar silinsin mi?', text: 'Soru ya da şık sayısını azaltmak, oralara yazdıklarını silecek.', ok: 'Devam et', cancel: 'Vazgeç', danger: true })
         .then(function (y) { return y ? apply() : false; });
     }
 
     function renderStep2() {
       host.innerHTML = ''; window.scrollTo(0, 0);
       var card = el('div', 'card');
-      card.appendChild(backBar('← Settings', renderStep1, ed.title || 'Questions', 'Step 2 of 2 · Questions'));
+      card.appendChild(backBar('← Ayarlar', renderStep1, ed.title || 'Sorular', '2. adım / 2 · Sorular'));
       var chips = el('div', 'chips');
-      [ed.n + ' questions', ed.k + ' options', ed.sec + ' s default'].forEach(function (t) { chips.appendChild(el('span', 'chipx', t)); });
+      [ed.n + ' soru', ed.k + ' şık', 'varsayılan ' + ed.sec + ' sn'].forEach(function (t) { chips.appendChild(el('span', 'chipx', t)); });
       card.appendChild(chips);
-      card.appendChild(el('p', 'desc', 'Write each question and its options, select the round button of the correct option and set the time limit.'));
+      card.appendChild(el('p', 'desc', 'Her soruyu ve şıklarını yaz, doğru şıkkın yuvarlak düğmesini seç ve süreyi belirle.'));
       var prog = el('div', 'prog-line'); card.appendChild(prog);
       var cards = [];
       function isDone(q) { return q.text.trim() && q.options.every(function (o) { return o.trim(); }) && q.correct >= 0 && q.correct < ed.k && q.sec >= 5 && q.sec <= 120; }
@@ -447,37 +447,37 @@
           var ok = !!isDone(q); if (ok) d++;
           cards[i].classList.toggle('done', ok);
           if (ok) cards[i].classList.remove('invalid');
-          cards[i].querySelector('.qed-state').textContent = ok ? '✓ Complete' : 'Incomplete';
+          cards[i].querySelector('.qed-state').textContent = ok ? '✓ Tamam' : 'Eksik';
         });
         prog.textContent = 'Completed: ' + d + ' / ' + ed.n;
       }
       ed.questions.forEach(function (q, i) {
         var c = el('div', 'qed');
         var head = el('div', 'qed-head');
-        head.appendChild(el('b', '', 'Question ' + (i + 1)));
-        head.appendChild(el('span', 'qed-state', 'Incomplete'));
+        head.appendChild(el('b', '', 'Soru ' + (i + 1)));
+        head.appendChild(el('span', 'qed-state', 'Eksik'));
         c.appendChild(head);
         var ta = document.createElement('textarea');
-        ta.className = 'ta'; ta.rows = 3; ta.maxLength = 400; ta.value = q.text; ta.placeholder = 'Type the question here…';
-        ta.setAttribute('aria-label', 'Question ' + (i + 1));
+        ta.className = 'ta'; ta.rows = 3; ta.maxLength = 400; ta.value = q.text; ta.placeholder = 'Soruyu buraya yaz…';
+        ta.setAttribute('aria-label', 'Soru ' + (i + 1));
         ta.addEventListener('input', function () { q.text = ta.value; refresh(); });
         c.appendChild(ta);
         q.options.forEach(function (o, j) {
           var r = el('div', 'oed');
           var rd = document.createElement('input');
           rd.type = 'radio'; rd.name = 'ec' + i; rd.checked = q.correct === j;
-          rd.setAttribute('aria-label', 'Option ' + LET[j] + ' is correct');
+          rd.setAttribute('aria-label', 'Şık ' + LET[j] + ' doğru şıktır');
           rd.addEventListener('change', function () { q.correct = j; refresh(); });
-          var t = inp('text', o, { maxlength: '120', placeholder: 'Option ' + LET[j], autocomplete: 'off' });
-          t.setAttribute('aria-label', 'Question ' + (i + 1) + ' option ' + LET[j]);
+          var t = inp('text', o, { maxlength: '120', placeholder: 'Şık ' + LET[j], autocomplete: 'off' });
+          t.setAttribute('aria-label', 'Soru ' + (i + 1) + ' option ' + LET[j]);
           t.addEventListener('input', function () { q.options[j] = t.value; refresh(); });
           r.appendChild(rd); r.appendChild(el('span', 'letter', LET[j])); r.appendChild(t);
           c.appendChild(r);
         });
         var sr = el('div', 'sec-row');
-        sr.appendChild(el('span', '', 'Time limit (seconds)'));
+        sr.appendChild(el('span', '', 'Süre sınırı (saniye)'));
         var si = inp('number', q.sec, { min: '5', max: '120', inputmode: 'numeric' });
-        si.setAttribute('aria-label', 'Question ' + (i + 1) + ' time limit in seconds');
+        si.setAttribute('aria-label', 'Soru ' + (i + 1) + ' time limit in seconds');
         si.addEventListener('input', function () { q.sec = parseInt(si.value, 10) || 0; refresh(); });
         sr.appendChild(si);
         c.appendChild(sr);
@@ -487,8 +487,8 @@
 
       var msg = el('p', 'err'); msg.setAttribute('role', 'alert');
       var bar = el('div', 'sticky-actions');
-      var saveB = btn('btn ghost', 'Save as draft', function () { save(false); });
-      var pubB = btn('btn', 'Mark as ready', function () { save(true); });
+      var saveB = btn('btn ghost', 'Taslak olarak kaydet', function () { save(false); });
+      var pubB = btn('btn', 'Hazır duruma getir', function () { save(true); });
       bar.appendChild(saveB); bar.appendChild(pubB);
       card.appendChild(msg); card.appendChild(bar);
       host.appendChild(card);
@@ -502,7 +502,7 @@
             if (!p && !(q.correct >= 0 && q.correct < ed.k)) p = 'no correct option is selected';
             if (!p && !(q.sec >= 5 && q.sec <= 120)) p = 'the time limit must be 5-120 seconds';
           }
-          if (p) return { i: i, text: 'Question ' + (i + 1) + ': ' + p + '.' };
+          if (p) return { i: i, text: 'Soru ' + (i + 1) + ': ' + p + '.' };
         }
         return null;
       }
@@ -515,7 +515,7 @@
           if (p) { msg.textContent = p.text; cards[p.i].classList.add('invalid'); cards[p.i].scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
         }
         var go = ready
-          ? GR2.confirm({ title: 'Mark "' + ed.title + '" as ready?', text: 'You will not be able to edit it afterwards, only delete it. Students do not see it until you start it.', ok: 'Mark as ready', cancel: 'Cancel' })
+          ? GR2.confirm({ title: '"' + ed.title + '" hazır duruma getirilsin mi?', text: 'Sonrasında düzenleyemezsin, sadece silebilirsin. Sen başlatana kadar öğrenciler görmez.', ok: 'Hazır duruma getir', cancel: 'Vazgeç' })
           : Promise.resolve(true);
         go.then(function (yes) {
           if (!yes) return;
@@ -537,11 +537,11 @@
           });
           batch.commit().then(function () {
             ed.id = id;
-            ctx.toast(ready ? 'Event is ready. Start it from the list when you want.' : 'Draft saved.');
+            ctx.toast(ready ? 'Etkinlik hazır. İstediğin zaman listeden başlatabilirsin.' : 'Taslak kaydedildi.');
             busy = false; renderList();
           }).catch(function (e) {
             busy = false; saveB.disabled = pubB.disabled = false;
-            msg.textContent = 'Could not save: ' + (isPerm(e) ? 'permission denied. Make sure the latest firestore.rules is published in Firebase.' : errCode(e));
+            msg.textContent = 'Kaydedilemedi: ' + (isPerm(e) ? 'erişim reddedildi. Güncel firestore.rules dosyasının Firebase\'de yayınlandığından emin ol.' : errCode(e));
           });
         });
       }
@@ -555,18 +555,18 @@
       var card = el('div', 'card live-card');
       var top = el('div', 'card-top');
       var t = el('div', 'card-top-t');
-      t.appendChild(el('h2', 'neon-italic y', L.title || 'Live event'));
+      t.appendChild(el('h2', 'neon-italic y', L.title || 'Canlı etkinlik'));
       var sub = el('div', 'steps', '');
       t.appendChild(sub);
       top.appendChild(t);
-      top.appendChild(el('span', 'bdg st-closing', 'LIVE'));
+      top.appendChild(el('span', 'bdg st-closing', 'CANLI'));
       card.appendChild(top);
       var body = el('div', 'live-body');
       card.appendChild(body);
       var foot = el('div', 'live-foot');
-      foot.appendChild(btn('sbtn dan', 'End event now', function () {
-        GR2.confirm({ title: 'End the event now?', text: 'Students will immediately see an empty panel. Answers so far stay available in Short Event Analysis.', ok: 'End event', cancel: 'Keep going', danger: true })
-          .then(function (y) { if (y) HOST.finish().catch(function (e) { ctx.toast('Could not end: ' + errCode(e)); }); });
+      foot.appendChild(btn('sbtn dan', 'Etkinliği şimdi bitir', function () {
+        GR2.confirm({ title: 'Etkinlik şimdi bitirilsin mi?', text: 'Öğrencilerin paneli hemen boşalır. Şimdiye kadarki cevaplar Kısa Etkinlik Analizi\'nde durur.', ok: 'Etkinliği bitir', cancel: 'Devam et', danger: true })
+          .then(function (y) { if (y) HOST.finish().catch(function (e) { ctx.toast('Bitirilemedi: ' + errCode(e)); }); });
       }));
       card.appendChild(foot);
       host.appendChild(card);
@@ -575,10 +575,10 @@
       var q = HOST.content && HOST.content.questions[L.q];
 
       if (L.phase === 'lobby') {
-        body.appendChild(el('p', 'desc', 'The event is open. Students who open "Kısa Etkinlik" see the waiting screen. Start the first question when everyone is ready.'));
-        var sb = btn('btn', '▶ Start question 1', function () {
+        body.appendChild(el('p', 'desc', 'Etkinlik açıldı. "Kısa Etkinlik" panelini açan öğrenciler bekleme ekranını görür. Herkes hazır olunca ilk soruyu başlat.'));
+        var sb = btn('btn', '▶ 1. soruyu başlat', function () {
           sb.disabled = true; sb.dataset.busy = '1';
-          HOST.startQuestion(0).catch(function (e) { sb.disabled = false; sb.dataset.busy = ''; ctx.toast('Could not start: ' + errCode(e)); });
+          HOST.startQuestion(0).catch(function (e) { sb.disabled = false; sb.dataset.busy = ''; ctx.toast('Başlatılamadı: ' + errCode(e)); });
         });
         ctl.start = sb; body.appendChild(sb);
       } else if (L.phase === 'run') {
@@ -595,7 +595,7 @@
           ol.appendChild(r);
         });
         body.appendChild(ol);
-        body.appendChild(el('p', 'hint', 'Only you can see the ✔ on the correct option.'));
+        body.appendChild(el('p', 'hint', 'Doğru şıktaki ✔ işaretini sadece sen görürsün.'));
         // cevap sayacı
         var key = L.eid + '_' + L.q;
         if (ansKey !== key) {
@@ -616,17 +616,17 @@
           r.title = o;
           body.appendChild(r);
         });
-        body.appendChild(el('p', 'hint', (L.answered || 0) + ' of ' + (HOST.total || '?') + ' students answered.'));
+        body.appendChild(el('p', 'hint', (HOST.total || '?') + ' öğrenciden ' + (L.answered || 0) + ' tanesi cevapladı.'));
       } else if (L.phase === 'board') {
-        body.appendChild(el('h3', 'sec-title', 'Leaderboard (top 10)'));
+        body.appendChild(el('h3', 'sec-title', 'Sıralama (ilk 10)'));
         body.appendChild(leaderboard(L.top || [], null));
-        body.appendChild(el('p', 'hint', 'Students keep seeing this leaderboard until you continue.'));
+        body.appendChild(el('p', 'hint', 'Sen devam edene kadar öğrenciler bu sıralamayı görmeye devam eder.'));
         var last = L.q + 1 >= L.n;
-        ctl.next = btn('btn', last ? 'Finish event' : 'Next question →', function () {
+        ctl.next = btn('btn', last ? 'Etkinliği bitir' : 'Sonraki soru →', function () {
           if (ctl.next.disabled) return;
           ctl.next.disabled = true; ctl.next.dataset.sent = '1';
           var p = last ? HOST.finish() : HOST.startQuestion(L.q + 1);
-          p.catch(function (e) { ctl.next.dataset.sent = ''; ctl.next.disabled = false; ctx.toast('Could not continue: ' + errCode(e)); });
+          p.catch(function (e) { ctl.next.dataset.sent = ''; ctl.next.disabled = false; ctx.toast('Devam edilemedi: ' + errCode(e)); });
         });
         ctl.nextHint = el('p', 'hint', '');
         body.appendChild(ctl.next); body.appendChild(ctl.nextHint);
@@ -638,29 +638,29 @@
       if (!ctl || view !== 'control') return;
       var L = HOST.L; if (!L || !L.phase || L.phase === 'idle') return;
       var now = GR2.now();
-      ctl.sub.textContent = L.phase === 'lobby' ? 'Waiting room' : 'Question ' + (L.q + 1) + ' of ' + L.n;
+      ctl.sub.textContent = L.phase === 'lobby' ? 'Bekleme odası' : 'Soru ' + (L.q + 1) + ' / ' + L.n;
       if (L.phase === 'lobby' && ctl.start && !HOST.content) ctl.start.disabled = true;
       else if (L.phase === 'lobby' && ctl.start && HOST.content && ctl.start.dataset.busy !== '1') ctl.start.disabled = false;
       if (L.phase === 'run' && L.t0 != null) {
         var cdEnd = L.t0 + CD * 1000, qEnd = cdEnd + L.limitSec * 1000;
         if (now < cdEnd) {
-          ctl.info.textContent = 'Starting… ' + Math.max(1, Math.ceil((cdEnd - now) / 1000));
+          ctl.info.textContent = 'Başlıyor… ' + Math.max(1, Math.ceil((cdEnd - now) / 1000));
           ctl.bar.style.width = '100%';
         } else if (now < qEnd) {
-          ctl.info.textContent = 'Time left: ' + Math.ceil((qEnd - now) / 1000) + ' s';
+          ctl.info.textContent = 'Kalan süre: ' + Math.ceil((qEnd - now) / 1000) + ' sn';
           ctl.bar.style.width = Math.max(0, (qEnd - now) / (L.limitSec * 1000) * 100) + '%';
         } else {
-          ctl.info.textContent = 'Time is up. Calculating results…';
+          ctl.info.textContent = 'Süre doldu. Sonuçlar hesaplanıyor…';
           ctl.bar.style.width = '0%';
         }
-        ctl.ans.textContent = 'Answered: ' + (ctl.answered || 0) + ' / ' + (HOST.total || '?');
+        ctl.ans.textContent = 'Cevaplayan: ' + (ctl.answered || 0) + ' / ' + (HOST.total || '?');
       } else if (L.phase === 'reveal' && L.t1 != null) {
-        ctl.info.textContent = 'Showing right / wrong · leaderboard in ' + Math.max(0, Math.ceil((L.t1 + REVEAL_SEC * 1000 - now) / 1000)) + ' s';
+        ctl.info.textContent = 'Doğru / yanlış gösteriliyor · sıralamaya kalan: ' + Math.max(0, Math.ceil((L.t1 + REVEAL_SEC * 1000 - now) / 1000)) + ' sn';
       } else if (L.phase === 'board' && ctl.next && L.t2 != null) {
         var left = Math.ceil((L.t2 + LOCK_SEC * 1000 - now) / 1000);
         var lockedNow = left > 0;
         if (ctl.next.dataset.sent !== '1') ctl.next.disabled = lockedNow;
-        ctl.nextHint.textContent = lockedNow ? 'You can continue in ' + left + ' s' : (ctl.last ? 'That was the last question.' : '');
+        ctl.nextHint.textContent = lockedNow ? 'Devam edebilmene kalan: ' + left + ' sn' : (ctl.last ? 'Son soruydu.' : '');
       }
     }
 
@@ -672,12 +672,12 @@
   // Liderlik tablosu (öğretmen ve öğrenci ortak)
   function leaderboard(top, myUid) {
     var box = el('div', 'lb');
-    if (!top.length) { box.appendChild(el('div', 'empty', 'No answers yet.')); return box; }
+    if (!top.length) { box.appendChild(el('div', 'empty', 'Henüz cevap yok.')); return box; }
     top.forEach(function (r, i) {
       var row = el('div', 'lb-row' + (i < 3 ? ' p' + (i + 1) : '') + (myUid && r.uid === myUid ? ' me' : ''));
       row.appendChild(el('span', 'lb-rank', String(i + 1)));
       row.appendChild(el('span', 'lb-name', r.ad));
-      row.appendChild(el('span', 'lb-score', r.c + ' ✔ · ' + (Math.round(r.t * 10) / 10) + ' s'));
+      row.appendChild(el('span', 'lb-score', r.c + ' ✔ · ' + (Math.round(r.t * 10) / 10) + ' sn'));
       box.appendChild(row);
     });
     return box;
@@ -699,7 +699,7 @@
     if (ctx.isT) {
       var c = el('div', 'card');
       c.appendChild(el('h2', 'neon-italic y', 'Kısa Etkinlik'));
-      c.appendChild(el('p', 'desc', 'This is the student panel. Students see the live event here. Create and run events in "Create Short Event".'));
+      c.appendChild(el('p', 'desc', 'Bu, öğrenci panelidir. Öğrenciler canlı etkinliği burada görür. Etkinlikleri "Kısa Etkinlik Oluştur" bölümünde oluşturup yönetirsin.'));
       host.appendChild(c);
       return { destroy: destroy };
     }
@@ -882,7 +882,7 @@
         var row = el('div', 'lb-row me sep');
         row.appendChild(el('span', 'lb-rank', String(mine + 1)));
         row.appendChild(el('span', 'lb-name', ctx.user.ad));
-        row.appendChild(el('span', 'lb-score', ranks[mine].c + ' ✔ · ' + (Math.round(ranks[mine].t * 10) / 10) + ' s'));
+        row.appendChild(el('span', 'lb-score', ranks[mine].c + ' ✔ · ' + (Math.round(ranks[mine].t * 10) / 10) + ' sn'));
         c.appendChild(row);
       } else if (mine < 0) {
         c.appendChild(el('p', 'hint', 'Henüz sıralamada değilsin. Bir soruyu cevapladığında burada görünürsün.'));

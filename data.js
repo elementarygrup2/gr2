@@ -10,15 +10,15 @@ function toAscii(s) { return s.replace(/[çğıöşü]/g, function (c) { return 
 function emailFor(loginName) { return toAscii(loginName) + EMAIL_DOMAIN; }
 
 // ---- Paneller ----
-// teacherOnly: sadece öğretmen kullanabilir (İngilizce isimli)
-// Türkçe isimli paneller: öğretmen kilit açıp kapatabilir
+// teacherOnly: sadece öğretmen kullanabilir
+// Öğrenci panellerini öğretmen kilitleyip açabilir
 var PANELS = [
   { key: "odevlerim",    title: "Ödevlerim",     icon: "📚", teacherOnly: false },
   { key: "kisaetk",      title: "Kısa Etkinlik", icon: "⚡", teacherOnly: false },
   { key: "sohbet",       title: "Sohbet",        icon: "💬", teacherOnly: false },
-  { key: "create-asg",   title: "Creating Assignments", icon: "📝", teacherOnly: true },
-  { key: "asg-analysis", title: "Assignment Analysis",  icon: "📊", teacherOnly: true },
-  { key: "create-evt",   title: "Create Short Event",   icon: "🎯", teacherOnly: true },
-  { key: "evt-analysis", title: "Short Event Analysis", icon: "📈", teacherOnly: true },
-  { key: "reports",      title: "Reports",       icon: "🚩", teacherOnly: true }
+  { key: "create-asg",   title: "Ödev Oluştur", icon: "📝", teacherOnly: true },
+  { key: "asg-analysis", title: "Ödev Analizi",  icon: "📊", teacherOnly: true },
+  { key: "create-evt",   title: "Kısa Etkinlik Oluştur",   icon: "🎯", teacherOnly: true },
+  { key: "evt-analysis", title: "Kısa Etkinlik Analizi", icon: "📈", teacherOnly: true },
+  { key: "reports",      title: "Bildirimler",       icon: "🚩", teacherOnly: true }
 ];

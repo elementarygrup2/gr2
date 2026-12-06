@@ -25,6 +25,7 @@
 
 <!-- ===================== GİRİŞ EKRANI ===================== -->
 <main id="loginView" class="login" hidden>
+  <p class="devnote">Bu web sitesi <b>Berat Özer</b> tarafından geliştirilmiştir. İstek, teşekkür ve şikâyet için geliştirici ile iletişime geçebilirsiniz.</p>
   <div class="login-inner">
     <p class="badge">Lefke Avrupa Üniversitesi · GR2</p>
 
@@ -78,22 +79,22 @@
 
     <!-- Öğretmen girişi -->
     <section id="teacherBox" class="box teacher" hidden>
-      <h2 class="hello neon-italic"><span class="w">Hoş geldiniz</span> <span class="r">Dear Teacher</span></h2>
+      <h2 class="hello neon-italic"><span class="w">Hoş geldiniz</span> <span class="r">Sayın Öğretmenim</span></h2>
       <div class="notice">
-        <p>Dear Teacher, geliştiricimiz zaten adınıza hesap oluşturdu. WhatsApp üzerinden <strong>username</strong> ve <strong>password</strong> talep edip giriş yapabilirsiniz.</p>
+        <p>Sayın Öğretmenim, geliştiricimiz zaten adınıza hesap oluşturdu. WhatsApp üzerinden <strong>kullanıcı adı</strong> ve <strong>şifre</strong> talep edip giriş yapabilirsiniz.</p>
       </div>
 
       <form id="teacherForm" autocomplete="off" novalidate>
         <div class="field">
-          <label for="tUser">Username</label>
+          <label for="tUser">Kullanıcı adı</label>
           <input id="tUser" type="text" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false">
         </div>
         <div class="field">
-          <label for="tPass">Password</label>
+          <label for="tPass">Şifre</label>
           <input id="tPass" type="password" autocomplete="current-password">
         </div>
         <p class="err" role="alert"></p>
-        <button class="btn" type="submit" data-label="Log in">Log in</button>
+        <button class="btn" type="submit" data-label="Giriş yap">Giriş yap</button>
       </form>
     </section>
   </div>
@@ -101,6 +102,7 @@
 
 <!-- ===================== İLK GİRİŞ: ŞİFRE BELİRLEME ===================== -->
 <main id="pwView" class="login" hidden>
+  <p class="devnote">Bu web sitesi <b>Berat Özer</b> tarafından geliştirilmiştir. İstek, teşekkür ve şikâyet için geliştirici ile iletişime geçebilirsiniz.</p>
   <div class="login-inner">
     <p class="badge">Lefke Avrupa Üniversitesi · GR2</p>
     <h1 class="hero sm neon-italic"><span class="w">Hoş geldin</span> <span class="r" id="pwName"></span></h1>
@@ -135,6 +137,8 @@
     <button id="topLogout" class="top-logout" type="button">Çıkış</button>
   </header>
 
+  <p class="devnote">Bu web sitesi <b>Berat Özer</b> tarafından geliştirilmiştir. İstek, teşekkür ve şikâyet için geliştirici ile iletişime geçebilirsiniz.</p>
+
   <div id="scrim" class="scrim"></div>
   <aside id="sidebar" class="sidebar" aria-label="Paneller">
     <div class="side-head">
@@ -143,7 +147,7 @@
     </div>
     <nav id="menu" class="menu"></nav>
     <div class="side-foot">
-      <button id="logoutBtn" class="logout" type="button">Çıkış yap / Log out</button>
+      <button id="logoutBtn" class="logout" type="button">Çıkış yap</button>
     </div>
   </aside>
 
@@ -159,6 +163,7 @@
 <script src="data.js"></script>
 <script src="common.js"></script>
 <script src="assignments.js"></script>
+<script src="anakit.js"></script>
 <script src="analysis.js"></script>
 <script src="events.js"></script>
 <script src="evtanalysis.js"></script>

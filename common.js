@@ -102,11 +102,11 @@
       var row = el('div', 'modal-actions');
       var cancelBtn = null;
       if (!o.single) {
-        cancelBtn = el('button', 'btn ghost', o.cancel || 'Cancel');
+        cancelBtn = el('button', 'btn ghost', o.cancel || 'Vazgeç');
         cancelBtn.type = 'button';
         row.appendChild(cancelBtn);
       }
-      var okBtn = el('button', 'btn' + (o.danger ? ' danger' : ''), o.ok || 'OK');
+      var okBtn = el('button', 'btn' + (o.danger ? ' danger' : ''), o.ok || 'Tamam');
       okBtn.type = 'button';
       row.appendChild(okBtn);
       box.appendChild(row);

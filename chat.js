@@ -25,7 +25,7 @@
     var db = ctx.db, me = ctx.user.uid, isT = ctx.isT;
     var alive = true, view = 'list', dir = [], dirErr = '', dirLoaded = false;
     var search = '', msgUnsub = null, nUnsub = null, cur = null, msgs = [], listBox = null;
-    function S(tr, en) { return isT ? en : tr; }
+    function S(tr) { return tr; }
 
     function destroy() {
       alive = false;
@@ -37,7 +37,7 @@
     N.loadDirectory(db).then(function (a) { dir = a; dirLoaded = true; if (alive && view === 'list') renderList(); })
       .catch(function (e) {
         dirLoaded = true;
-        dirErr = isPerm(e) ? S('Sınıf listesine ulaşılamadı. Lütfen öğretmenine haber ver.', 'Permission denied. Make sure the latest firestore.rules is published.') : S('Liste yüklenemedi.', 'Could not load the list.');
+        dirErr = isPerm(e) ? 'Sınıf listesine ulaşılamadı. Güncel firestore.rules dosyasının yayınlandığından emin ol ya da geliştiriciye haber ver.' : 'Liste yüklenemedi.';
         if (alive && view === 'list') renderList();
       });
     nUnsub = N.subscribe(function () {
@@ -64,11 +64,10 @@
       view = 'list'; cur = null; stopMsgs();
       host.innerHTML = '';
       var card = el('div', 'card');
-      card.appendChild(el('h2', 'neon-italic y', S('Sohbet', 'Messages')));
-      card.appendChild(el('div', 'notice', S('🔒 Mesajlar kayıt altındadır. Lütfen saygılı ol.', '🔒 Messages are stored permanently. Only chats with teachers are visible to teachers.')));
+      card.appendChild(el('h2', 'neon-italic y', 'Sohbet'));
       var inp = document.createElement('input');
-      inp.type = 'search'; inp.className = 'chat-search'; inp.placeholder = S('Kişi ara…', 'Search…'); inp.value = search;
-      inp.setAttribute('aria-label', S('Kişi ara', 'Search'));
+      inp.type = 'search'; inp.className = 'chat-search'; inp.placeholder = 'Kişi ara…'; inp.value = search;
+      inp.setAttribute('aria-label', 'Kişi ara');
       inp.autocomplete = 'off';
       inp.addEventListener('input', function () { search = inp.value; fillRows(); });
       card.appendChild(inp);
@@ -82,15 +81,18 @@
     function fillRows() {
       if (!listBox || view !== 'list') return;
       listBox.innerHTML = '';
-      if (!dirLoaded) { listBox.appendChild(el('div', 'empty', S('Yükleniyor…', 'Loading…'))); return; }
+      if (!dirLoaded) { listBox.appendChild(el('div', 'empty', 'Yükleniyor…')); return; }
       var q = search.trim().toLocaleLowerCase('tr');
       var list = contacts().filter(function (c) { return c.teacher || !q || c.name.toLocaleLowerCase('tr').indexOf(q) >= 0; });
-      if (!list.length) { listBox.appendChild(el('div', 'empty', S('Kimse bulunamadı.', 'Nobody found.'))); return; }
+      if (!dir.length) {
+        listBox.appendChild(el('div', 'notice warn', isT ? 'Öğrenci listesi boş. Önce öğrenci hesaplarını aç, sonra öğretmen olarak bir kez giriş yap.' : 'Sınıf listesi henüz hazır değil. Öğretmenin öğrenci hesaplarını açtıktan sonra burada görünecek.'));
+      } else if (!list.length) { listBox.appendChild(el('div', 'empty', 'Kimse bulunamadı.')); }
+      if (!list.length) return;
       list.forEach(function (c) {
         var r = el('button', 'crow' + (c.teacher ? ' teacher' : '')); r.type = 'button';
-        r.appendChild(el('span', 'av', c.teacher ? '👩‍🏫' : initial(c.name)));
+        r.appendChild(el('span', 'av', initial(c.name)));
         r.appendChild(el('span', 'cn', c.name));
-        if (c.teacher) r.appendChild(el('span', 'ctag', S('Öğretmen', 'Teacher')));
+        if (c.teacher) r.appendChild(el('span', 'ctag', 'Öğretmen'));
         if (N.unread(c.key)) r.appendChild(el('span', 'udot', ''));
         r.addEventListener('click', function () { c.teacher ? renderChoice(c) : openChat(c); });
         listBox.appendChild(r);
@@ -109,9 +111,9 @@
       card.appendChild(el('p', 'desc', 'Ne yapmak istiyorsun?'));
       var bb = el('div', 'bigbtns');
       bb.appendChild(btn('bigbtn', '💬 Sohbet isteği', function () { openChat(c); }));
-      bb.appendChild(btn('bigbtn', '🚩 Report', renderReport));
+      bb.appendChild(btn('bigbtn', '🚩 Bildirim', renderReport));
       card.appendChild(bb);
-      card.appendChild(el('p', 'hint', 'Report, bir sınıf arkadaşını Pembe Hoca\'ya bildirmek içindir. Sadece Pembe Hoca görür.'));
+      card.appendChild(el('p', 'hint', 'Bildirim, bir sınıf arkadaşını Pembe Hoca\'ya bildirmek içindir. Sadece Pembe Hoca görür.'));
       host.appendChild(card);
     }
 
@@ -121,14 +123,14 @@
       var card = el('div', 'card');
       var top = el('div', 'card-top');
       top.appendChild(btn('sbtn', '← Geri', function () { renderChoice({ key: 'T', name: 'Pembe Hoca', teacher: true }); }));
-      var t = el('div', 'card-top-t'); t.appendChild(el('h2', 'neon-italic r', 'Report')); top.appendChild(t);
+      var t = el('div', 'card-top-t'); t.appendChild(el('h2', 'neon-italic r', 'Bildirim')); top.appendChild(t);
       card.appendChild(top);
-      card.appendChild(el('div', 'notice warn', '🔒 Report mesajların kayıt altındadır. Sadece gerçek bir sorun için kullan.'));
+      card.appendChild(el('div', 'notice warn', 'Bildirimin sadece Pembe Hoca\'ya iletilir. Lütfen yalnızca gerçek bir sorun için kullan.'));
 
       var f1 = el('div', 'field');
       f1.appendChild(el('label', '', 'Kimi bildiriyorsun?'));
       var sel = document.createElement('select'); sel.id = 'rpSel';
-      var o0 = document.createElement('option'); o0.value = ''; o0.textContent = 'Bir öğrenci seç…'; sel.appendChild(o0);
+      var o0 = document.createElement('option'); o0.value = ''; o0.textContent = dir.length > 1 ? 'Bir öğrenci seç…' : 'Sınıf listesi henüz hazır değil'; sel.appendChild(o0);
       dir.forEach(function (d) {
         if (d.uid === me) return;
         var o = document.createElement('option'); o.value = d.uid; o.textContent = d.ad; sel.appendChild(o);
@@ -144,15 +146,15 @@
       card.appendChild(f2);
 
       var err = el('p', 'err'); err.setAttribute('role', 'alert'); card.appendChild(err);
-      var send = btn('btn', 'Report\'u gönder', function () {
+      var send = btn('btn', 'Bildirimi gönder', function () {
         var target = sel.value, text = ta.value.trim();
         if (!target) return err.textContent = 'Lütfen bir öğrenci seç.';
         if (!text) return err.textContent = 'Lütfen yaşadığın sorunu yaz.';
-        GR2.confirm({ title: 'Report gönderilsin mi?', text: 'Report\'un sadece Pembe Hoca\'ya iletilecek ve kayıt altında kalacak.', ok: 'Gönder', cancel: 'Vazgeç' }).then(function (y) {
+        GR2.confirm({ title: 'Bildirim gönderilsin mi?', text: 'Bildirimin sadece Pembe Hoca\'ya iletilecek.', ok: 'Gönder', cancel: 'Vazgeç' }).then(function (y) {
           if (!y) return;
           send.disabled = true;
           db.collection('reports').add({ from: me, target: target, text: text, at: firebase.firestore.FieldValue.serverTimestamp() })
-            .then(function () { ctx.toast('Report\'un Pembe Hoca\'ya iletildi.'); if (alive) renderList(); })
+            .then(function () { ctx.toast('Bildirimin Pembe Hoca\'ya iletildi.'); if (alive) renderList(); })
             .catch(function (e) {
               send.disabled = false;
               err.textContent = isPerm(e) ? 'Gönderilemedi. Sohbet şu anda kilitli olabilir.' : 'Gönderilemedi. İnternetini kontrol edip tekrar dene.';
@@ -181,16 +183,16 @@
       host.innerHTML = '';
       var card = el('div', 'card chat-card');
       var top = el('div', 'card-top');
-      top.appendChild(btn('sbtn', S('← Geri', '← Back'), renderList));
+      top.appendChild(btn('sbtn', '← Geri', renderList));
       var t = el('div', 'card-top-t'); t.appendChild(el('h2', 'neon-italic y', c.name)); top.appendChild(t);
       card.appendChild(top);
       var box = el('div', 'msgs'); box.setAttribute('aria-live', 'polite');
       card.appendChild(box);
       var form = el('form', 'composer');
       var ta = document.createElement('textarea');
-      ta.rows = 1; ta.maxLength = MAXLEN; ta.placeholder = S('Mesaj yaz…', 'Type a message…');
-      ta.setAttribute('aria-label', S('Mesaj', 'Message'));
-      var sendB = el('button', 'send', '➤'); sendB.type = 'submit'; sendB.setAttribute('aria-label', S('Gönder', 'Send'));
+      ta.rows = 1; ta.maxLength = MAXLEN; ta.placeholder = 'Mesaj yaz…';
+      ta.setAttribute('aria-label', 'Mesaj');
+      var sendB = el('button', 'send', '➤'); sendB.type = 'submit'; sendB.setAttribute('aria-label', 'Gönder');
       form.appendChild(ta); form.appendChild(sendB);
       card.appendChild(form);
       host.appendChild(card);
@@ -207,7 +209,7 @@
         ta.value = ''; ta.style.height = 'auto';
         send(text).catch(function (err) {
           ta.value = text;
-          ctx.toast(isPerm(err) ? S('Mesaj gönderilemedi. Sohbet kilitli olabilir.', 'Could not send (permission denied).') : S('Mesaj gönderilemedi. İnternetini kontrol et.', 'Could not send. Check your connection.'));
+          ctx.toast(isPerm(err) ? 'Mesaj gönderilemedi. Sohbet kilitli olabilir.' : 'Mesaj gönderilemedi. İnternetini kontrol et.');
         });
       });
 
@@ -226,7 +228,7 @@
         touchSeen();
       }, function (e) {
         box.innerHTML = '';
-        box.appendChild(el('div', 'empty', isPerm(e) ? S('Bu sohbete ulaşılamadı.', 'Permission denied. Make sure the latest firestore.rules is published.') : S('Mesajlar yüklenemedi.', 'Could not load messages.')));
+        box.appendChild(el('div', 'empty', isPerm(e) ? 'Bu sohbete ulaşılamadı.' : 'Mesajlar yüklenemedi.'));
       });
       setTimeout(function () { ta.focus(); }, 80);
     }
@@ -238,18 +240,37 @@
     function drawMsgs(box, stick) {
       box.innerHTML = '';
       if (!msgs.length) {
-        box.appendChild(el('div', 'chat-empty', isT ? 'No messages yet.' : (cur.teacher ? 'Pembe Hoca\'ya ilk mesajını yaz.' : 'Henüz mesaj yok. İlk mesajı sen yaz.')));
+        box.appendChild(el('div', 'chat-empty', isT ? 'Henüz mesaj yok.' : (cur.teacher ? 'Pembe Hoca\'ya ilk mesajını yaz.' : 'Henüz mesaj yok. İlk mesajı sen yaz.')));
       }
       var lastDay = '';
       msgs.forEach(function (m) {
         var stamp = GR2.fmtKktc(m.ms), day = stamp.slice(0, 10), hm = stamp.slice(11);
         if (day !== lastDay) { box.appendChild(el('div', 'day-sep', day)); lastDay = day; }
-        var b = el('div', 'msg ' + (mine(m) ? 'me' : 'them'));
-        b.appendChild(el('div', 'mt', m.text));
-        b.appendChild(el('div', 'mh', hm));
+        var b = el('div', 'msg ' + (mine(m) ? 'me' : 'them') + (m.deleted ? ' gone' : ''));
+        if (m.deleted) {
+          b.appendChild(el('div', 'mt', '🚫 Bu mesaj silindi'));
+          b.appendChild(el('div', 'mh', hm));
+        } else {
+          b.appendChild(el('div', 'mt', m.text));
+          var foot = el('div', 'mh');
+          if (m.from === me) {
+            var del = btn('msg-del', 'Sil', function () { deleteMsg(m); });
+            del.setAttribute('aria-label', 'Mesajı sil');
+            foot.appendChild(del);
+          }
+          foot.appendChild(el('span', '', hm));
+          b.appendChild(foot);
+        }
         box.appendChild(b);
       });
       if (stick) box.scrollTop = box.scrollHeight;
+    }
+
+    function deleteMsg(m) {
+      GR2.confirm({ title: 'Mesaj silinsin mi?', text: 'Bu mesaj her iki taraf için de silinecek.', ok: 'Sil', cancel: 'Vazgeç', danger: true }).then(function (y) {
+        if (!y) return;
+        db.collection('messages').doc(m.id).update({ deleted: true }).catch(function () { ctx.toast('Mesaj silinemedi. İnternetini kontrol et.'); });
+      });
     }
 
     function send(text) {

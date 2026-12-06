@@ -1,5 +1,5 @@
 // =====================================================
-// GR2 - Reports paneli (6. aşama) - sadece öğretmen
+// GR2 - Bildirimler paneli (6. aşama) - sadece öğretmen
 // Öğrencilerin Pembe Hoca'ya gönderdiği report'lar burada görünür.
 //   reports/{id} { from, target, text, at, read }
 // =====================================================
@@ -30,54 +30,54 @@
       if (alive) render();
     }, function (e) {
       loaded = true;
-      err = isPerm(e) ? 'Permission denied. Make sure the latest firestore.rules is published in Firebase.' : 'Error: ' + ((e && (e.code || e.message)) || '?');
+      err = isPerm(e) ? 'Erişim reddedildi. Güncel firestore.rules dosyasının Firebase\'de yayınlandığından emin ol.' : 'Hata: ' + ((e && (e.code || e.message)) || '?');
       if (alive) render();
     });
 
-    function nm(uid) { return names[uid] || '(unknown student)'; }
+    function nm(uid) { return names[uid] || '(bilinmeyen öğrenci)'; }
 
     function render() {
       host.innerHTML = '';
       var card = el('div', 'card');
-      card.appendChild(el('h2', 'neon-italic y', 'Reports'));
-      card.appendChild(el('p', 'desc', 'Reports sent by students to Pembe Hoca. Only teachers can see them.'));
+      card.appendChild(el('h2', 'neon-italic y', 'Bildirimler'));
+      card.appendChild(el('p', 'desc', 'Öğrencilerin Pembe Hoca\'ya gönderdiği bildirimler. Sadece öğretmenler görebilir.'));
       if (err) card.appendChild(el('p', 'err', err));
       var unread = items.filter(function (r) { return !r.read; }).length;
       var bar = el('div', 'qa-btns');
-      [['all', 'All (' + items.length + ')'], ['unread', 'Unread (' + unread + ')']].forEach(function (f) {
+      [['all', 'Tümü (' + items.length + ')'], ['unread', 'Okunmamış (' + unread + ')']].forEach(function (f) {
         var b = btn('sbtn' + (filter === f[0] ? ' on' : ''), f[1], function () { filter = f[0]; render(); });
         bar.appendChild(b);
       });
       card.appendChild(bar);
       var list = items.filter(function (r) { return filter === 'all' || !r.read; });
-      if (!loaded) card.appendChild(el('div', 'empty', 'Loading…'));
-      else if (!list.length && !err) card.appendChild(el('div', 'empty', filter === 'unread' ? 'No unread reports.' : 'No reports yet.'));
+      if (!loaded) card.appendChild(el('div', 'empty', 'Yükleniyor…'));
+      else if (!list.length && !err) card.appendChild(el('div', 'empty', filter === 'unread' ? 'Okunmamış bildirim yok.' : 'Henüz bildirim yok.'));
       list.forEach(function (r) {
         var c = el('div', 'rep' + (r.read ? '' : ' new'));
         var h = el('div', 'rep-head');
-        h.appendChild(el('span', 'bdg ' + (r.read ? 'st-closed' : 'st-closing'), r.read ? 'Read' : 'New'));
+        h.appendChild(el('span', 'bdg ' + (r.read ? 'st-closed' : 'st-closing'), r.read ? 'Okundu' : 'Yeni'));
         h.appendChild(el('span', 'mut', GR2.fmtKktc(r.ms)));
         c.appendChild(h);
         var who = el('div', 'rep-who');
-        who.appendChild(el('span', 'qa-who-t', 'From'));
+        who.appendChild(el('span', 'qa-who-t', 'Gönderen'));
         who.appendChild(el('b', '', nm(r.from)));
         c.appendChild(who);
         var ab = el('div', 'rep-who');
-        ab.appendChild(el('span', 'qa-who-t', 'About'));
+        ab.appendChild(el('span', 'qa-who-t', 'Hakkında'));
         ab.appendChild(el('b', '', nm(r.target)));
         c.appendChild(ab);
         c.appendChild(el('div', 'rep-text', r.text));
         var act = el('div', 'arow-act');
         if (!r.read) {
-          var mb = btn('sbtn pri', 'Mark as read', function () {
+          var mb = btn('sbtn pri', 'Okundu yap', function () {
             mb.disabled = true;
-            db.collection('reports').doc(r.id).update({ read: true }).catch(function (e) { mb.disabled = false; ctx.toast('Error: ' + (isPerm(e) ? 'permission denied' : ((e && e.code) || '?'))); });
+            db.collection('reports').doc(r.id).update({ read: true }).catch(function (e) { mb.disabled = false; ctx.toast('Hata: ' + (isPerm(e) ? 'erişim reddedildi' : ((e && e.code) || '?'))); });
           });
           act.appendChild(mb);
         }
-        act.appendChild(btn('sbtn dan', 'Delete', function () {
-          GR2.confirm({ title: 'Delete report?', text: 'This report will be deleted permanently.', ok: 'Delete', cancel: 'Cancel', danger: true }).then(function (y) {
-            if (y) db.collection('reports').doc(r.id).delete().catch(function (e) { ctx.toast('Could not delete: ' + ((e && e.code) || '?')); });
+        act.appendChild(btn('sbtn dan', 'Sil', function () {
+          GR2.confirm({ title: 'Bildirim silinsin mi?', text: 'Bu bildirim kalıcı olarak silinecek.', ok: 'Sil', cancel: 'Vazgeç', danger: true }).then(function (y) {
+            if (y) db.collection('reports').doc(r.id).delete().catch(function (e) { ctx.toast('Silinemedi: ' + ((e && e.code) || '?')); });
           });
         }));
         c.appendChild(act);

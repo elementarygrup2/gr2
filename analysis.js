@@ -1,9 +1,9 @@
 // =====================================================
 // GR2 - Ödev analizi (4. aşama) - sadece öğretmen
 //   asg-analysis : önce ödev seçilir, sonra
-//     - Student Analysis : öğrenciler doğru sayısına göre (eşitlikte süreye göre) sıralanır,
+//     - Öğrenci Analizi  : öğrenciler doğru sayısına göre (eşitlikte süreye göre) sıralanır,
 //                          öğrenciye tıklayınca soru soru detay
-//     - Question Analysis: her soru için istatistik, sıralama menüsü (yayın sırası / kolaydan zora / zordan kolaya),
+//     - Soru Analizi     : her soru için istatistik, sıralama menüsü (yayın sırası / kolaydan zora / zordan kolaya),
 //                          doğru ve yanlış yapanlar paneli, ilk ve son çözen
 //
 // Okunan veriler: attempts (aid == ödev), users (role == student), assignmentQuestions, assignmentKeys
@@ -34,13 +34,13 @@
     if (fn) b.addEventListener('click', fn);
     return b;
   }
-  // 754 sn -> "12 min 34 s"
+  // 754 sn -> "12 dk 34 sn"
   function fmtMS(sec) {
     sec = Math.max(0, Math.round(sec));
     var m = Math.floor(sec / 60), s = sec % 60;
-    return m ? m + ' min ' + (s < 10 ? '0' : '') + s + ' s' : s + ' s';
+    return m ? m + ' dk ' + (s < 10 ? '0' : '') + s + ' sn' : s + ' sn';
   }
-  function plural(n, one, many) { return n + ' ' + (n === 1 ? one : many); }
+  var A = GR2.ana;
 
   GR2.panels['asg-analysis'] = function (host, ctx) {
     var db = ctx.db;
@@ -49,7 +49,7 @@
     var selId = null, data = null, view = 'pick';
     var qSort = 'order', openWho = {};
 
-    function clearDoc() { if (docClick) { document.removeEventListener('click', docClick); docClick = null; } }
+    function clearDoc() { if (docClick) { document.removeEventListener('click', docClick); docClick = null; } A.clearMenus(); }
     function destroy() {
       alive = false; clearDoc();
       if (unsub) { try { unsub(); } catch (e) {} }
@@ -67,7 +67,7 @@
       else if (view === 'overview') renderOverview();
     }, function (e) {
       loaded = true;
-      listErr = isPerm(e) ? 'Permission denied. Make sure the latest firestore.rules is published in Firebase.' : errCode(e);
+      listErr = isPerm(e) ? 'Erişim reddedildi. Güncel firestore.rules dosyasının Firebase\'de yayınlandığından emin ol.' : errCode(e);
       if (alive && view === 'pick') renderPick();
     });
 
@@ -75,10 +75,10 @@
     function endMs(a) { return a.deadlineMs + a.durationMin * 60000; }
     function statusOf(a) {
       var now = GR2.now();
-      if (a.answersPublished) return { key: 'pub', text: 'Answers published' };
-      if (now < a.deadlineMs) return { key: 'open', text: 'Open' };
-      if (now < endMs(a)) return { key: 'closing', text: 'Last attempts running' };
-      return { key: 'closed', text: 'Closed' };
+      if (a.answersPublished) return { key: 'pub', text: 'Cevaplar yayınlandı' };
+      if (now < a.deadlineMs) return { key: 'open', text: 'Açık' };
+      if (now < endMs(a)) return { key: 'closing', text: 'Son denemeler sürüyor' };
+      return { key: 'closed', text: 'Kapandı' };
     }
 
     // ---------- Veri yükleme ----------
@@ -98,7 +98,7 @@
           };
         });
         var students = [];
-        r[1].forEach(function (d) { var x = d.data() || {}; students.push({ uid: d.id, ad: x.ad || '(no name)' }); });
+        r[1].forEach(function (d) { var x = d.data() || {}; students.push({ uid: d.id, ad: x.ad || '(adsız)' }); });
         students.sort(byName);
         data = {
           id: id, attempts: attempts, students: students,
@@ -125,7 +125,7 @@
           ? Math.max(0, Math.min(durSec, Math.round((t.submittedMs - t.startedMs) / 1000)))
           : durSec;
         rows.push({
-          uid: s.uid, ad: s.ad, ans: ans, sec: sec, spent: spent, ok: ok,
+          uid: s.uid, ad: s.ad, ans: ans, pick: ans, sec: sec, spent: spent, ok: ok,
           correct: ok.filter(Boolean).length, total: total,
           manual: !!t.submittedMs && t.reason === 'manual'
         });
@@ -147,8 +147,11 @@
         var okList = list.filter(function (x) { return x.ok; }).sort(bySec);
         var badAnswered = list.filter(function (x) { return !x.ok && x.pick >= 0; }).sort(bySec);
         var badBlank = list.filter(function (x) { return !x.ok && x.pick < 0; }).sort(byName);
+        var spentArr = list.filter(function (x) { return x.pick >= 0; }).map(function (x) { return x.spent; });
+        var wrongTop = null;
+        dist.forEach(function (c, j) { if (j !== d.key[i] && c > 0 && (!wrongTop || c > wrongTop.c)) wrongTop = { j: j, c: c }; });
         return {
-          i: i, q: q, correctIdx: d.key[i], dist: dist, blank: blank,
+          i: i, q: q, correctIdx: d.key[i], dist: dist, blank: blank, avgSpent: A.mean(spentArr), wrongTop: wrongTop,
           nOk: okList.length, nBad: list.length - okList.length,
           rate: rows.length ? okList.length / rows.length : 0,
           okList: okList, badList: badAnswered.concat(badBlank),
@@ -173,18 +176,18 @@
     function refresh(then) {
       var id = selId;
       var c = newCard();
-      c.appendChild(el('div', 'empty', 'Loading analysis…'));
+      c.appendChild(el('div', 'empty', 'Analiz yükleniyor…'));
       loadData(id).then(function () { if (alive && selId === id) then(); }).catch(function (e) { if (alive && selId === id) showError(e, function () { refresh(then); }); });
     }
     function showError(e, retry) {
       var c = newCard();
-      c.appendChild(el('h2', 'neon-italic r', 'Could not load'));
+      c.appendChild(el('h2', 'neon-italic r', 'Yüklenemedi'));
       c.appendChild(el('p', 'err', isPerm(e)
-        ? 'Permission denied. Make sure the latest firestore.rules is published in Firebase.'
-        : 'Error: ' + errCode(e)));
+        ? 'Erişim reddedildi. Güncel firestore.rules dosyasının Firebase\'de yayınlandığından emin ol.'
+        : 'Hata: ' + errCode(e)));
       var row = el('div', 'modal-actions');
-      row.appendChild(btn('btn ghost', '← Assignments', function () { selId = null; renderPick(); }));
-      row.appendChild(btn('btn', 'Try again', retry));
+      row.appendChild(btn('btn ghost', '← Ödevler', function () { selId = null; renderPick(); }));
+      row.appendChild(btn('btn', 'Tekrar dene', retry));
       c.appendChild(row);
     }
 
@@ -192,11 +195,11 @@
     function renderPick() {
       view = 'pick';
       var c = newCard();
-      c.appendChild(el('h2', 'neon-italic y', 'Assignment Analysis'));
-      c.appendChild(el('p', 'desc', 'Choose a published assignment. Student analysis and question analysis open after you choose one.'));
+      c.appendChild(el('h2', 'neon-italic y', 'Ödev Analizi'));
+      c.appendChild(el('p', 'desc', 'Yayınlanmış bir ödev seç. Öğrenci analizi ve soru analizi, seçtikten sonra açılır.'));
       if (listErr) c.appendChild(el('p', 'err', listErr));
-      if (!loaded) c.appendChild(el('div', 'empty', 'Loading…'));
-      else if (!items.length && !listErr) c.appendChild(el('div', 'empty', 'No published assignments yet.'));
+      if (!loaded) c.appendChild(el('div', 'empty', 'Yükleniyor…'));
+      else if (!items.length && !listErr) c.appendChild(el('div', 'empty', 'Henüz yayınlanmış ödev yok.'));
       items.forEach(function (a) {
         var st = statusOf(a);
         var b = el('button', 'acard pick-card'); b.type = 'button';
@@ -204,7 +207,7 @@
         top.appendChild(el('span', '', a.title));
         top.appendChild(el('span', 'bdg st-' + st.key, st.text));
         b.appendChild(top);
-        b.appendChild(el('div', 'arow-meta', a.numQuestions + ' questions · ' + a.durationMin + ' min · deadline ' + GR2.fmtKktc(a.deadlineMs)));
+        b.appendChild(el('div', 'arow-meta', a.numQuestions + ' soru · ' + a.durationMin + ' dk · son giriş ' + GR2.fmtKktc(a.deadlineMs)));
         b.addEventListener('click', function () { choose(a.id); });
         c.appendChild(b);
       });
@@ -216,115 +219,138 @@
     }
 
     // ---------- 2) Genel özet ----------
+    function exportCsv(a, res) {
+      var n = a.numQuestions, hdr = ['Sıra', 'Ad Soyad', 'Doğru', 'Yanlış', 'Boş', 'Toplam süre (sn)', 'Bitiş'];
+      for (var q = 1; q <= n; q++) hdr.push('S' + q);
+      var lines = res.rows.map(function (r, i) {
+        var blank = r.ans.filter(function (x) { return x < 0; }).length;
+        var cells = r.ans.map(function (p, qi) { return r.ok[qi] ? 'D' : (p < 0 ? 'Boş' : 'Y (' + LET[p] + ')'); });
+        return [i + 1, r.ad, r.correct, n - r.correct - blank, blank, r.total, r.manual ? 'Teslim etti' : 'Süresi doldu'].concat(cells);
+      });
+      res.inProg.forEach(function (s) { lines.push(['', s.ad, '', '', '', '', 'Hâlâ çözüyor']); });
+      res.absent.forEach(function (s) { lines.push(['', s.ad, '', '', '', '', 'Girmedi']); });
+      A.csv(A.fname(a.title) + '-odev-analizi.csv', hdr, lines);
+    }
+
     function renderOverview() {
       view = 'overview';
       var a = curA();
       if (!a) { renderPick(); return; }
-      var res = compute(), now = GR2.now(), n = a.numQuestions;
+      var res = compute(), now = GR2.now(), n = a.numQuestions, rows = res.rows;
       var c = newCard();
-      var rf = btn('sbtn', '↻ Refresh', function () { refresh(renderOverview); });
-      c.appendChild(topBar('← Assignments', function () { selId = null; data = null; renderPick(); }, a.title,
-        n + ' questions · ' + a.durationMin + ' min · deadline ' + GR2.fmtKktc(a.deadlineMs), rf));
+      var rf = btn('sbtn', '↻ Yenile', function () { refresh(renderOverview); });
+      c.appendChild(topBar('← Ödevler', function () { selId = null; data = null; renderPick(); }, a.title,
+        n + ' soru · ' + a.durationMin + ' dk · son giriş ' + GR2.fmtKktc(a.deadlineMs), rf));
 
       var st = statusOf(a);
       var line = el('div', 'arow-title');
       line.appendChild(el('span', 'bdg st-' + st.key, st.text));
       c.appendChild(line);
       if (now < endMs(a)) {
-        c.appendChild(el('div', 'notice warn', 'This assignment is still running. Numbers can change until ' + GR2.fmtKktc(endMs(a)) + ' (KKTC time). Use Refresh to update.'));
+        c.appendChild(el('div', 'notice warn', 'Bu ödev hâlâ sürüyor. Rakamlar şu zamana kadar değişebilir: ' + GR2.fmtKktc(endMs(a)) + ' (KKTC saati). Güncellemek için Yenile\'ye bas.'));
       }
 
-      var rows = res.rows;
-      var avgC = rows.length ? rows.reduce(function (s, r) { return s + r.correct; }, 0) / rows.length : null;
-      var avgT = rows.length ? rows.reduce(function (s, r) { return s + r.total; }, 0) / rows.length : null;
-      var grid = el('div', 'stats');
-      [
-        [rows.length + ' / ' + data.students.length, 'Finished'],
-        [String(res.inProg.length), 'Still solving'],
-        [String(res.absent.length), 'Did not enter'],
-        [avgC == null ? '—' : (Math.round(avgC * 10) / 10) + ' / ' + n, 'Average score'],
-        [avgT == null ? '—' : fmtMS(avgT), 'Average time']
-      ].forEach(function (x) {
-        var s = el('div', 'stat');
-        s.appendChild(el('div', 'stat-v', x[0]));
-        s.appendChild(el('div', 'stat-l', x[1]));
-        grid.appendChild(s);
-      });
-      c.appendChild(grid);
+      var sc = rows.map(function (r) { return r.correct; }), tm = rows.map(function (r) { return r.total; });
+      var total = data.students.length;
+      c.appendChild(A.statGrid([
+        [rows.length + ' / ' + total, 'Bitirdi'],
+        [String(res.inProg.length), 'Hâlâ çözüyor'],
+        [String(res.absent.length), 'Girmedi'],
+        [total ? '%' + Math.round((rows.length + res.inProg.length) / total * 100) : '—', 'Katılım oranı']
+      ]));
+      if (rows.length) {
+        var sd = A.sd(sc);
+        c.appendChild(A.statGrid([
+          [A.r1(A.mean(sc)) + ' / ' + n, 'Ortalama puan'],
+          [A.r1(A.median(sc)) + ' / ' + n, 'Ortanca puan'],
+          [Math.max.apply(null, sc) + ' / ' + n, 'En yüksek'],
+          [Math.min.apply(null, sc) + ' / ' + n, 'En düşük'],
+          [fmtMS(A.mean(tm)), 'Ortalama süre'],
+          [sd == null ? '—' : A.r1(sd), 'Standart sapma']
+        ]));
+
+        var s1 = A.section('🏆 İlk üç', 'Önce doğru sayısı, eşitlikte daha kısa süre.');
+        s1.appendChild(A.podium(rows, n, fmtMS, renderStudentDetail));
+        c.appendChild(s1);
+
+        var s2 = A.section('📊 Puan dağılımı', 'Sütunların üstündeki sayı, o puanı alan öğrenci sayısıdır.');
+        s2.appendChild(A.histogram(sc, n));
+        c.appendChild(s2);
+
+        var s3 = A.section('💡 Öne çıkanlar');
+        var ins = el('div', 'ins');
+        A.insights(res, n).forEach(function (x) {
+          var r = el('div', 'ins-row'); r.appendChild(el('span', 'ii', x[0])); r.appendChild(el('span', '', x[1])); ins.appendChild(r);
+        });
+        s3.appendChild(ins); c.appendChild(s3);
+      }
 
       var bb = el('div', 'bigbtns');
-      bb.appendChild(btn('bigbtn', '👤 Student Analysis', renderStudents));
-      bb.appendChild(btn('bigbtn', '❓ Question Analysis', function () { renderQuestions(); }));
+      bb.appendChild(btn('bigbtn', '👤 Öğrenci Analizi', function () { renderStudents(); }));
+      bb.appendChild(btn('bigbtn', '❓ Soru Analizi', function () { renderQuestions(); }));
+      bb.appendChild(btn('bigbtn', '🗂️ Genel Tablo', function () { renderMatrix(); }));
       c.appendChild(bb);
+      if (rows.length || res.absent.length) {
+        var ex = el('div', 'exp-row');
+        ex.appendChild(btn('sbtn', '⬇ Excel (CSV) olarak indir', function () { exportCsv(a, res); }));
+        c.appendChild(ex);
+      }
 
       // Cevapları yayınla (süre tamamen bitince)
       if (!a.answersPublished) {
         var box = el('div', 'pub-box');
         if (now >= endMs(a)) {
-          box.appendChild(el('p', 'desc', 'The assignment is over. Students can see their results after you publish the answers.'));
-          var pb = btn('btn inline', 'Publish answers', function () {
+          box.appendChild(el('p', 'desc', 'Ödev bitti. Öğrenciler, sen cevapları yayınlayınca sonuçlarını görebilir.'));
+          var pb = btn('btn inline', 'Cevapları yayınla', function () {
             GR2.confirm({
-              title: 'Publish answers?',
-              text: 'Students will see which questions they got right and wrong. This cannot be undone.',
-              ok: 'Publish answers', cancel: 'Cancel'
+              title: 'Cevaplar yayınlansın mı?',
+              text: 'Öğrenciler hangi soruları doğru, hangilerini yanlış yaptığını görecek. Bu işlem geri alınamaz.',
+              ok: 'Cevapları yayınla', cancel: 'Vazgeç'
             }).then(function (yes) {
               if (!yes) return;
               pb.disabled = true;
               db.collection('assignments').doc(a.id).update({
                 answersPublished: true,
                 answersPublishedAt: firebase.firestore.FieldValue.serverTimestamp()
-              }).then(function () { ctx.toast('Answers published.'); })
-                .catch(function (e) { pb.disabled = false; ctx.toast('Could not publish: ' + (isPerm(e) ? 'permission denied' : errCode(e))); });
+              }).then(function () { ctx.toast('Cevaplar yayınlandı.'); })
+                .catch(function (e) { pb.disabled = false; ctx.toast('Yayınlanamadı: ' + (isPerm(e) ? 'erişim reddedildi' : errCode(e))); });
             });
           });
           box.appendChild(pb);
         } else {
-          box.appendChild(el('p', 'desc', 'Answers can be published after ' + GR2.fmtKktc(endMs(a)) + ' (KKTC time).'));
+          box.appendChild(el('p', 'desc', 'Cevaplar şu zamandan sonra yayınlanabilir: ' + GR2.fmtKktc(endMs(a)) + ' (KKTC saati).'));
         }
         c.appendChild(box);
       }
     }
 
     // ---------- 3) Öğrenci analizi ----------
+    var listState = { q: '', sort: 'rank', filter: 'all' };
+
     function renderStudents() {
       view = 'students';
       var a = curA(); if (!a) { renderPick(); return; }
       var res = compute();
       var c = newCard();
-      c.appendChild(topBar('← Back', renderOverview, 'Student Analysis',
-        a.title + ' · ranked by correct answers, then by time',
-        btn('sbtn', '↻ Refresh', function () { refresh(renderStudents); })));
-
-      if (!res.rows.length) c.appendChild(el('div', 'empty', 'No finished attempts yet.'));
-      res.rows.forEach(function (r, i) {
-        var b = el('button', 'rrow'); b.type = 'button';
-        b.appendChild(el('span', 'rk', String(i + 1)));
-        b.appendChild(el('span', 'nm', r.ad));
-        b.appendChild(el('span', 'sc', r.correct + ' / ' + a.numQuestions));
-        b.appendChild(el('span', 'tm', fmtMS(r.total)));
-        b.addEventListener('click', function () { renderStudentDetail(r.uid); });
-        c.appendChild(b);
+      c.appendChild(topBar('← Geri', renderOverview, 'Öğrenci Analizi',
+        a.title + ' · doğru sayısına, eşitlikte süreye göre sıralı',
+        btn('sbtn', '↻ Yenile', function () { refresh(renderStudents); })));
+      if (!res.rows.length && !res.inProg.length && !res.absent.length) c.appendChild(el('div', 'empty', 'Henüz öğrenci yok.'));
+      A.studentList(c, {
+        rows: res.rows, n: a.numQuestions, fmtT: fmtMS, onOpen: renderStudentDetail, state: listState, absentLabel: 'Girmeyenler',
+        groups: [
+          { key: 'inprog', title: 'Hâlâ çözüyor', label: 'Çözüyor', rk: '…', students: res.inProg },
+          { key: 'absent', title: 'Girmedi', label: 'Girmedi', rk: '–', students: res.absent }
+        ]
       });
-      if (res.inProg.length) {
-        c.appendChild(el('h3', 'sec-title', 'Still solving'));
-        res.inProg.forEach(function (s) {
-          var b = el('div', 'rrow muted');
-          b.appendChild(el('span', 'rk', '…'));
-          b.appendChild(el('span', 'nm', s.ad));
-          b.appendChild(el('span', 'tm', 'In progress'));
-          c.appendChild(b);
-        });
-      }
-      if (res.absent.length) {
-        c.appendChild(el('h3', 'sec-title', 'Did not enter'));
-        res.absent.forEach(function (s) {
-          var b = el('div', 'rrow muted');
-          b.appendChild(el('span', 'rk', '–'));
-          b.appendChild(el('span', 'nm', s.ad));
-          b.appendChild(el('span', 'tm', 'Did not enter'));
-          c.appendChild(b);
-        });
-      }
+    }
+
+    function cmpRow(label, pct, val, cls) {
+      var r = el('div', 'cmp-row');
+      r.appendChild(el('span', 'cl', label));
+      r.appendChild(A.bar(pct, cls));
+      r.appendChild(el('span', 'cv', val));
+      return r;
     }
 
     function renderStudentDetail(uid) {
@@ -333,30 +359,46 @@
       var res = compute(), idx = -1;
       res.rows.forEach(function (r, i) { if (r.uid === uid) idx = i; });
       if (idx < 0) { renderStudents(); return; }
-      var r = res.rows[idx], d = data;
+      var r = res.rows[idx], d = data, n = a.numQuestions, rows = res.rows;
       var c = newCard();
-      c.appendChild(topBar('← Students', renderStudents, r.ad, a.title));
+      c.appendChild(topBar('← Öğrenciler', renderStudents, r.ad, a.title));
 
-      var grid = el('div', 'stats');
-      [
-        [r.correct + ' / ' + a.numQuestions, 'Score'],
-        [fmtMS(r.total), 'Total time'],
-        ['#' + (idx + 1) + ' of ' + res.rows.length, 'Rank'],
-        [r.manual ? 'Submitted' : 'Time ran out', 'Finish']
-      ].forEach(function (x) {
-        var s = el('div', 'stat');
-        s.appendChild(el('div', 'stat-v', x[0]));
-        s.appendChild(el('div', 'stat-l', x[1]));
-        grid.appendChild(s);
-      });
-      c.appendChild(grid);
+      var blank = r.ans.filter(function (x) { return x < 0; }).length;
+      c.appendChild(A.statGrid([
+        [r.correct + ' / ' + n, 'Puan'],
+        [fmtMS(r.total), 'Toplam süre'],
+        [(idx + 1) + '. / ' + rows.length, 'Sıralama'],
+        [r.manual ? 'Teslim etti' : 'Süresi doldu', 'Bitiş']
+      ]));
+      c.appendChild(A.statGrid([
+        [String(r.correct), 'Doğru'], [String(n - r.correct - blank), 'Yanlış'], [String(blank), 'Boş']
+      ]));
+
+      // Sınıfla karşılaştırma
+      var avgC = A.mean(rows.map(function (x) { return x.correct; })), avgT = A.mean(rows.map(function (x) { return x.total; }));
+      var cmp = el('div', 'cmp');
+      cmp.appendChild(cmpRow('Öğrenci', r.correct / n * 100, r.correct + ' / ' + n, r.correct / n >= 0.7 ? 'good' : r.correct / n >= 0.5 ? 'mid' : 'risk'));
+      cmp.appendChild(cmpRow('Sınıf ortalaması', avgC / n * 100, A.r1(avgC) + ' / ' + n, ''));
+      cmp.appendChild(cmpRow('Süre (öğrenci)', Math.min(100, r.total / (a.durationMin * 60) * 100), fmtMS(r.total), ''));
+      cmp.appendChild(cmpRow('Süre (sınıf)', Math.min(100, avgT / (a.durationMin * 60) * 100), fmtMS(avgT), ''));
+      c.appendChild(cmp);
+      if (rows.length > 1) {
+        var beat = rows.filter(function (x) { return x.correct < r.correct; }).length;
+        c.appendChild(el('p', 'sd-note', 'Bu öğrenci, bitiren öğrencilerin %' + Math.round(beat / (rows.length - 1) * 100) + '\'inden daha yüksek puan aldı.'));
+      }
+
+      // Önceki / sonraki öğrenci
+      var nav = el('div', 'nav-row');
+      nav.appendChild(idx > 0 ? btn('sbtn', '‹ ' + rows[idx - 1].ad, function () { renderStudentDetail(rows[idx - 1].uid); }) : el('span'));
+      nav.appendChild(idx < rows.length - 1 ? btn('sbtn', rows[idx + 1].ad + ' ›', function () { renderStudentDetail(rows[idx + 1].uid); }) : el('span'));
+      c.appendChild(nav);
 
       d.qs.forEach(function (q, i) {
-        var pick = r.ans[i], ok = r.ok[i], right = d.key[i];
+        var pick = r.ans[i], ok = r.ok[i], right = d.key[i], qs = res.qstats[i];
         var qc = el('div', 'sd-q ' + (ok ? 'ok' : 'bad'));
         var head = el('div', 'res-head');
-        head.appendChild(el('b', '', 'Question ' + (i + 1)));
-        head.appendChild(el('span', 'res-mark', ok ? '✔ Correct' : (pick < 0 ? '✖ No answer' : '✖ Wrong')));
+        head.appendChild(el('b', '', 'Soru ' + (i + 1)));
+        head.appendChild(el('span', 'res-mark', ok ? '✔ Doğru' : (pick < 0 ? '✖ Cevap yok' : '✖ Yanlış')));
         qc.appendChild(head);
         qc.appendChild(el('div', 'res-q', q.text));
         var opts = el('div', 'sd-opts');
@@ -368,48 +410,54 @@
           if (isPick) GR2.pencil(bub, i * 17 + j + 3, false);
           row.appendChild(bub);
           row.appendChild(el('span', 'opt-text', o));
-          if (isPick) row.appendChild(el('span', 'tag', ok ? 'Student\'s answer ✔' : 'Student\'s answer ✖'));
-          if (isRight && !isPick) row.appendChild(el('span', 'tag right-tag', '✔ Correct answer'));
+          if (isPick) row.appendChild(el('span', 'tag', ok ? 'Öğrencinin cevabı ✔' : 'Öğrencinin cevabı ✖'));
+          if (isRight && !isPick) row.appendChild(el('span', 'tag right-tag', '✔ Doğru cevap'));
           opts.appendChild(row);
         });
         qc.appendChild(opts);
-        qc.appendChild(el('div', 'sd-meta',
-          '⏱ Time on this question: ' + fmtMS(r.spent[i]) + (pick >= 0 ? ' · Answered at ' + fmtMS(r.sec[i]) + ' of the exam' : '')));
+        var meta = '⏱ Bu soruda geçirilen süre: ' + fmtMS(r.spent[i]) + (pick >= 0 ? ' · Cevap anı: ' + fmtMS(r.sec[i]) + ' (sınavın başından)' : '');
+        qc.appendChild(el('div', 'sd-meta', meta));
+        var note = 'Sınıfın %' + Math.round(qs.rate * 100) + '\'i bu soruyu doğru yaptı';
+        if (pick >= 0 && !ok) note += ' · Bu şıkkı (' + LET[pick] + ') seçen: ' + qs.dist[pick] + ' öğrenci';
+        if (ok && qs.rate < 0.4) note += ' · ⭐ Zor bir soruyu doğru yaptı';
+        if (!ok && qs.rate >= 0.8) note += ' · ⚠ Çoğu öğrencinin doğru yaptığı bir soru';
+        qc.appendChild(el('div', 'sd-note', note + '.'));
         c.appendChild(qc);
       });
     }
 
+    // ---------- Genel tablo ----------
+    function renderMatrix() {
+      view = 'matrix';
+      var a = curA(); if (!a) { renderPick(); return; }
+      var res = compute();
+      var c = newCard();
+      c.appendChild(topBar('← Geri', renderOverview, 'Genel Tablo', a.title + ' · satırlar sıralamaya göre; isme dokununca öğrenci detayı açılır'));
+      if (!res.rows.length) { c.appendChild(el('div', 'empty', 'Henüz bitiren yok.')); return; }
+      c.appendChild(el('p', 'hint', '✔ doğru · ✖ yanlış · · boş. Alttaki satır, her sorunun doğru oranıdır.'));
+      c.appendChild(A.matrix(res.rows, res.qstats, renderStudentDetail));
+    }
+
     // ---------- 4) Soru analizi ----------
-    var SORTS = [['order', 'Publish order'], ['easy', 'Easiest → Hardest'], ['hard', 'Hardest → Easiest']];
+    var SORTS = [['order', 'Soru sırası'], ['easy', 'Kolaydan zora'], ['hard', 'Zordan kolaya'], ['slow', 'En çok süre alan'], ['blank', 'En çok boş bırakılan']];
 
     function renderQuestions() {
       view = 'questions';
       var a = curA(); if (!a) { renderPick(); return; }
       var res = compute();
       var c = newCard();
+      var wrap = A.menu('Sırala', SORTS, qSort, function (k) { qSort = k; renderQuestions(); });
+      c.appendChild(topBar('← Geri', renderOverview, 'Soru Analizi',
+        a.title + ' · ' + res.rows.length + ' öğrenci bitirdi', wrap));
 
-      // Sağ üstteki mini panel (sıralama)
-      var wrap = el('div', 'mini-wrap');
-      var label = SORTS.filter(function (s) { return s[0] === qSort; })[0][1];
-      var mb = btn('sbtn', 'Sort: ' + label + ' ▾', null);
-      var mini = el('div', 'mini'); mini.hidden = true;
-      SORTS.forEach(function (s) {
-        mini.appendChild(btn('mini-item' + (s[0] === qSort ? ' on' : ''), s[1], function () { qSort = s[0]; renderQuestions(); }));
-      });
-      mb.addEventListener('click', function (e) { e.stopPropagation(); mini.hidden = !mini.hidden; });
-      wrap.appendChild(mb); wrap.appendChild(mini);
-      docClick = function (e) { if (!wrap.contains(e.target)) mini.hidden = true; };
-      document.addEventListener('click', docClick);
-
-      c.appendChild(topBar('← Back', renderOverview, 'Question Analysis',
-        a.title + ' · ' + plural(res.rows.length, 'student', 'students') + ' finished', wrap));
-
-      if (!res.rows.length) { c.appendChild(el('div', 'empty', 'No finished attempts yet.')); return; }
+      if (!res.rows.length) { c.appendChild(el('div', 'empty', 'Henüz bitiren yok.')); return; }
 
       var list = res.qstats.slice();
       if (qSort === 'easy') list.sort(function (x, y) { return (y.rate - x.rate) || (x.i - y.i); });
       if (qSort === 'hard') list.sort(function (x, y) { return (x.rate - y.rate) || (x.i - y.i); });
-      c.appendChild(el('p', 'desc', 'Difficulty is based on how many students got the question right: the more correct answers, the easier the question.'));
+      if (qSort === 'slow') list.sort(function (x, y) { return ((y.avgSpent || 0) - (x.avgSpent || 0)) || (x.i - y.i); });
+      if (qSort === 'blank') list.sort(function (x, y) { return (y.blank - x.blank) || (x.i - y.i); });
+      c.appendChild(el('p', 'desc', 'Zorluk, soruyu kaç öğrencinin doğru yaptığına göre belirlenir: doğru sayısı arttıkça soru kolaylaşır.'));
       list.forEach(function (s) { c.appendChild(qCard(s)); });
     }
 
@@ -427,26 +475,34 @@
       var q = s.q, a = curA();
       var c = el('div', 'qa');
       var head = el('div', 'qa-head');
-      head.appendChild(el('span', 'qa-no', 'Q' + (s.i + 1)));
-      head.appendChild(el('span', 'qa-rate', Math.round(s.rate * 100) + '% correct'));
+      head.appendChild(el('span', 'qa-no', 'S' + (s.i + 1)));
+      var df = A.diff(s.rate);
+      head.appendChild(el('span', 'dtag ' + df.c, df.t));
+      head.appendChild(el('span', 'qa-rate', '%' + Math.round(s.rate * 100) + ' doğru'));
       c.appendChild(head);
       c.appendChild(el('div', 'res-q', q.text));
-      c.appendChild(el('div', 'qa-ans', 'Correct answer: ' + LET[s.correctIdx] + ') ' + (q.options[s.correctIdx] || '')));
+      c.appendChild(el('div', 'qa-ans', 'Doğru cevap: ' + LET[s.correctIdx] + ') ' + (q.options[s.correctIdx] || '')));
 
-      var dist = el('div', 'dist');
+      var tot = Math.max(1, s.nOk + s.nBad);
+      var dist = el('div', 'cmp');
       s.dist.forEach(function (cnt, j) {
-        dist.appendChild(el('span', 'dbar' + (j === s.correctIdx ? ' right' : ''), LET[j] + ' · ' + cnt));
+        var pc = cnt / tot * 100;
+        dist.appendChild(cmpRow(LET[j] + (j === s.correctIdx ? ' ✔' : ''), pc, cnt + ' (%' + Math.round(pc) + ')', j === s.correctIdx ? 'good' : 'risk'));
       });
-      if (s.blank) dist.appendChild(el('span', 'dbar blank', 'Blank · ' + s.blank));
+      if (s.blank) dist.appendChild(cmpRow('Boş', s.blank / tot * 100, String(s.blank), ''));
       c.appendChild(dist);
+      var info = [];
+      if (s.wrongTop) info.push('En çok seçilen yanlış şık: ' + LET[s.wrongTop.j] + ' (' + s.wrongTop.c + ' öğrenci)');
+      if (s.avgSpent) info.push('Ortalama süre: ' + fmtMS(s.avgSpent));
+      if (info.length) c.appendChild(el('div', 'sd-note', info.join(' · ') + '.'));
 
-      c.appendChild(whoLine('First solver', s.first));
-      c.appendChild(whoLine('Last solver', s.answeredCount ? s.last : null));
+      c.appendChild(whoLine('İlk cevaplayan', s.first));
+      c.appendChild(whoLine('Son cevaplayan', s.answeredCount ? s.last : null));
 
       var btns = el('div', 'qa-btns');
       var slotOk = el('div'), slotBad = el('div');
-      var bOk = btn('sbtn', '✔ Correct (' + s.nOk + ')', null);
-      var bBad = btn('sbtn', '✖ Wrong (' + s.nBad + ')', null);
+      var bOk = btn('sbtn', '✔ Doğru yapanlar (' + s.nOk + ')', null);
+      var bBad = btn('sbtn', '✖ Yanlış yapanlar (' + s.nBad + ')', null);
       btns.appendChild(bOk); btns.appendChild(bBad);
       c.appendChild(btns); c.appendChild(slotOk); c.appendChild(slotBad);
 
@@ -454,15 +510,15 @@
         var isOk = kind === 'ok', list = isOk ? s.okList : s.badList;
         var p = el('div', 'who-panel ' + (isOk ? 'ok' : 'bad'));
         var h = el('div', 'who-head');
-        h.appendChild(el('b', '', (isOk ? '✔ Correct' : '✖ Wrong') + ' · Q' + (s.i + 1) + ' · earliest to latest'));
+        h.appendChild(el('b', '', (isOk ? '✔ Doğru' : '✖ Yanlış') + ' · S' + (s.i + 1) + ' · cevap anına göre sıralı'));
         h.appendChild(btn('who-x', '✖', function () { toggle(kind); }));
         p.appendChild(h);
-        if (!list.length) p.appendChild(el('div', 'mut', 'Nobody.'));
+        if (!list.length) p.appendChild(el('div', 'mut', 'Kimse yok.'));
         list.forEach(function (x, i) {
           var r = el('div', 'who-row');
           r.appendChild(el('span', 'rk', String(i + 1)));
           r.appendChild(el('span', 'nm', x.ad));
-          r.appendChild(el('span', 'tm', x.pick < 0 ? 'No answer' : 'at ' + fmtMS(x.sec) + ' · spent ' + fmtMS(x.spent)));
+          r.appendChild(el('span', 'tm', x.pick < 0 ? 'Cevap yok' : 'cevap anı ' + fmtMS(x.sec) + ' · harcanan ' + fmtMS(x.spent)));
           p.appendChild(r);
         });
         return p;

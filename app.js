@@ -113,15 +113,15 @@
     if (c === 'auth/invalid-credential' || c === 'auth/wrong-password' || c === 'auth/user-not-found' || c === 'auth/invalid-email' || c === 'auth/invalid-login-credentials') {
       return student
         ? 'Ad soyad veya numara/şifre hatalı. İki ismin varsa ikisini de yazdığından emin ol.'
-        : 'Username or password is incorrect.';
+        : 'Kullanıcı adı veya şifre hatalı.';
     }
     if (c === 'auth/too-many-requests') {
-      return student ? 'Çok fazla deneme yaptın. Birkaç dakika bekleyip tekrar dene.' : 'Too many attempts. Please wait a few minutes.';
+      return student ? 'Çok fazla deneme yaptın. Birkaç dakika bekleyip tekrar dene.' : 'Çok fazla deneme yaptın. Birkaç dakika bekleyip tekrar dene.';
     }
     if (c === 'auth/network-request-failed') {
-      return student ? 'İnternet bağlantısı yok ya da zayıf. Tekrar dene.' : 'No internet connection. Try again.';
+      return student ? 'İnternet bağlantısı yok ya da zayıf. Tekrar dene.' : 'İnternet bağlantısı yok ya da zayıf. Tekrar dene.';
     }
-    return (student ? 'Giriş yapılamadı. ' : 'Could not log in. ') + '(' + (c || (e && e.message) || '?') + ')';
+    return (student ? 'Giriş yapılamadı. ' : 'Giriş yapılamadı. ') + '(' + (c || (e && e.message) || '?') + ')';
   }
 
   function signIn(email, pass, form, student) {
@@ -145,7 +145,7 @@
   teacherForm.addEventListener('submit', function (e) {
     e.preventDefault();
     var u = $('#tUser').value.trim().toLowerCase().replace(/[^a-z0-9._-]/g, ''), p = $('#tPass').value;
-    if (!u || !p) return fail(teacherForm, 'Please enter your username and password.');
+    if (!u || !p) return fail(teacherForm, 'Lütfen kullanıcı adını ve şifreni yaz.');
     signIn(emailFor(u), p, teacherForm, false);
   });
 
@@ -246,7 +246,7 @@
 
   // ---------- Uygulama kabuğu ----------
   function enterApp() {
-    $('#chip').textContent = (isT() ? 'Teacher · ' : 'Öğrenci · ') + user.ad;
+    $('#chip').textContent = (isT() ? 'Öğretmen · ' : 'Öğrenci · ') + user.ad;
     current = null;
     destroyPanel();
     GR2.syncClock(db, user.uid);   // sunucu saatiyle eşitle (süreler buna göre işler)
@@ -265,9 +265,9 @@
 
   function buildMenu() {
     var m = $('#menu'); m.innerHTML = '';
-    addGroup(m, isT() ? 'Student Panels' : 'Paneller');
+    addGroup(m, isT() ? 'Öğrenci Panelleri' : 'Paneller');
     PANELS.filter(function (p) { return !p.teacherOnly; }).forEach(function (p) { m.appendChild(menuItem(p)); });
-    addGroup(m, isT() ? 'Teacher Panels' : 'Öğretmen Panelleri');
+    addGroup(m, 'Öğretmen Panelleri');
     PANELS.filter(function (p) { return p.teacherOnly; }).forEach(function (p) { m.appendChild(menuItem(p)); });
   }
 
@@ -311,12 +311,12 @@
   var STAGE = {
     'odevlerim':    { n: 3, d: '' },
     'kisaetk':      { n: 5, d: 'Öğretmen bir etkinlik başlattığında burada görünecek. Geçmiş etkinlikler listelenmez.' },
-    'sohbet':       { n: 6, d: 'Öğretmenle ve sınıf arkadaşlarınla mesajlaşma, report gönderme.' },
-    'create-asg':   { n: 3, d: 'Create assignments: number of questions, options, total time, deadline (KKTC time), draft / publish.' },
-    'asg-analysis': { n: 4, d: 'Per-student and per-question analysis of past assignments.' },
-    'create-evt':   { n: 5, d: 'Create a live short event with per-question time limits (Kahoot style).' },
-    'evt-analysis': { n: 5, d: 'Analysis of the short event, visible only to teachers.' },
-    'reports':      { n: 6, d: 'Reports sent by students will appear here.' }
+    'sohbet':       { n: 6, d: 'Öğretmenle ve sınıf arkadaşlarınla mesajlaşma, bildirim gönderme.' },
+    'create-asg':   { n: 3, d: 'Ödev oluştur: soru sayısı, şıklar, toplam süre, son giriş zamanı (KKTC saati), taslak / yayınla.' },
+    'asg-analysis': { n: 4, d: 'Ödevlerin öğrenci ve soru bazında analizi.' },
+    'create-evt':   { n: 5, d: 'Soru başına süreli canlı kısa etkinlik oluştur (Kahoot tarzı).' },
+    'evt-analysis': { n: 5, d: 'Kısa etkinliğin analizi. Sadece öğretmenler görür.' },
+    'reports':      { n: 6, d: 'Öğrencilerin gönderdiği bildirimler burada görünür.' }
   };
 
   function setContent(title, node) {
@@ -332,7 +332,7 @@
     h.appendChild(el('span', 'r', user.ad));
     home.appendChild(h);
     home.appendChild(el('p', '', isT()
-      ? 'Soldaki ☰ menüden bir panel seçin. / Open the ☰ menu on the left to get started.'
+      ? 'Soldaki ☰ menüden bir panel seçin.'
       : 'Soldaki ☰ menüden bir bölüm seç.'));
     setContent('GR2', home);
   }
@@ -385,7 +385,7 @@
     } else {
       var st = STAGE[key] || { n: '?', d: '' };
       if (st.d) card.appendChild(el('p', 'desc', st.d));
-      card.appendChild(el('span', 'soon', isT() ? 'Coming in stage ' + st.n : st.n + '. aşamada yapılacak'));
+      card.appendChild(el('span', 'soon', st.n + '. aşamada yapılacak'));
     }
     setContent(p.title, card);
   }

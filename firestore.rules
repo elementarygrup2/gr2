@@ -169,11 +169,16 @@ service cloud.firestore {
       allow write: if isTeacher() || isAdmin();
     }
 
-    // Mesajlar: silinmez, değiştirilemez. Öğretmen sadece öğretmenle yapılan (T_) sohbetleri okur.
+    // Mesajlar: gerçekten silinmez; gönderen sadece "silindi" işareti koyabilir. Öğretmen sadece öğretmenle yapılan (T_) sohbetleri okur.
     match /messages/{mid} {
       allow get, list: if signedIn()
         && ((resource.data.cid.matches('T_.*') && isTeacher())
             || resource.data.cid.matches('.*' + request.auth.uid + '.*'));
+      // Gönderen kendi mesajını "silindi" yapabilir (metin veritabanında kalır, ekranda gizlenir)
+      allow update: if signedIn()
+        && resource.data.from == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['deleted'])
+        && request.resource.data.deleted == true;
       allow create: if signedIn()
         && (isTeacher() || !chatLocked())
         && request.resource.data.keys().hasOnly(['cid', 'from', 'to', 'text', 'at'])
