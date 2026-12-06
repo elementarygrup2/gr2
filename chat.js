@@ -221,6 +221,7 @@
           x.id = d.id; x.ms = tsMs(x.at) || GR2.now();
           a.push(x);
         });
+        a = a.filter(function (x) { return !x.deleted; });
         a.sort(function (p, q) { return (p.ms - q.ms) || (p.id < q.id ? -1 : 1); });
         var stick = !msgs.length || nearBottom(box);
         msgs = a;
@@ -305,10 +306,7 @@
           dots.setAttribute('aria-label', 'Mesaj seçenekleri');
           row.appendChild(dots);
         }
-        if (m.deleted) {
-          b.appendChild(el('div', 'mt', '🚫 Bu mesaj silindi'));
-          b.appendChild(el('div', 'mh', hm));
-        } else if (editing === m.id) {
+        if (editing === m.id) {
           var ta = document.createElement('textarea');
           ta.className = 'medit'; ta.maxLength = MAXLEN; ta.value = editDraft; ta.rows = 2;
           ta.setAttribute('aria-label', 'Mesajı düzenle');

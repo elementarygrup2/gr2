@@ -188,6 +188,8 @@ service cloud.firestore {
             || resource.data.from == request.auth.uid
             || resource.data.to == request.auth.uid
             || isDev());
+      // Geliştirici her mesajı (ve tüm sohbeti) gerçekten silebilir
+      allow delete: if isDev();
       allow update: if signedIn() && (
         (resource.data.from == request.auth.uid
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['deleted'])
@@ -223,7 +225,8 @@ service cloud.firestore {
 
     // Okunmamış noktası: alıcının kutusuna sadece kendi (gönderen) alanını yazabilirsin
     match /inbox/{who} {
-      allow read: if signedIn() && who == request.auth.uid;
+      allow read: if signedIn() && (who == request.auth.uid || isDev());
+      allow delete: if isDev();
       allow create: if signedIn() && who != request.auth.uid
         && request.resource.data.keys().hasOnly(['f_' + request.auth.uid])
         && request.resource.data['f_' + request.auth.uid] == request.time;
@@ -234,6 +237,7 @@ service cloud.firestore {
     // "Okundu" bilgisi: herkes sadece kendi belgesine
     match /seen/{who} {
       allow read, write: if signedIn() && who == request.auth.uid;
+      allow read, delete: if isDev();
     }
 
     // Report: öğrenci gönderir (sadece oluşturabilir), sadece öğretmen okur / okundu yapar / siler

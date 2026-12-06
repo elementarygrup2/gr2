@@ -51,6 +51,7 @@
   function threads(me) {
     var by = {};
     M.to.concat(M.from).forEach(function (m) {
+      if (m.deleted) return;
       var key = m.from === me ? m.to : m.from;
       if (!by[key] || by[key].ms < m.ms) by[key] = m;
     });
@@ -105,7 +106,7 @@
       var st = M.dir[t.key] && M.dir[t.key].staff;
       if (st) nr.appendChild(el('span', 'ctag', st));
       b.appendChild(nr);
-      var prev = m.deleted ? '🚫 Mesaj silindi' : ((m.from === me ? 'Sen: ' : '') + m.text);
+      var prev = (m.from === me ? 'Sen: ' : '') + m.text;
       b.appendChild(el('div', 'mp-t', prev + ' · ' + short(m.ms)));
       it.appendChild(b);
       if (un) it.appendChild(el('span', 'udot', ''));

@@ -624,3 +624,5 @@ button.rrow:hover{border-color:var(--y)}
 .mrow.them .msg.them{background:rgba(255,255,255,.09);border:0}
 .mrow .msg{border-radius:20px}
 .mrow .pav.s24{align-self:flex-end;margin-bottom:6px}
+.dm-x{border:0;background:none;cursor:pointer;font-size:.8rem;margin-left:8px;opacity:.7;padding:0}
+.dm-x:hover{opacity:1}

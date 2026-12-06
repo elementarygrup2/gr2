@@ -1,7 +1,7 @@
 // =====================================================
 // GR2 - Mesaj Geçmişi (sadece geliştirici hesapları)   panel: mesaj-gecmisi
 // Tüm sohbetleri (öğrenci-öğrenci ve öğretmenle olanlar) isimlerle gösterir.
-// Silinmiş mesajların metni de burada görünür ("silinmiş" etiketiyle).
+// Silinmiş mesajların metni de burada görünür; geliştirici mesajı / sohbeti / tüm mesajları gerçekten silebilir.
 // =====================================================
 (function () {
   'use strict';
@@ -16,6 +16,42 @@
     var db = ctx.db, A = GR2.ana, alive = true, unsub = null;
     var names = {}, msgs = [], convs = [], loaded = false, err = '';
     var view = 'list', openCid = null, q = '', filter = 'all', listBox = null;
+
+    var busy = false;
+    function delRefs(refs) {
+      var p = Promise.resolve();
+      for (var i = 0; i < refs.length; i += 400) (function (ch) {
+        p = p.then(function () { var b = db.batch(); ch.forEach(function (r) { b.delete(r); }); return b.commit(); });
+      })(refs.slice(i, i + 400));
+      return p;
+    }
+    function run(p, okMsg) {
+      if (busy) return Promise.resolve();
+      busy = true;
+      return p.then(function () { ctx.toast(okMsg); })
+        .catch(function (e) { ctx.toast('Silinemedi: ' + (isPerm(e) ? 'erişim reddedildi (kurallar yayınlandı mı?)' : ((e && e.code) || '?'))); })
+        .then(function () { busy = false; });
+    }
+    function delOne(m) {
+      GR2.confirm({ title: 'Mesaj silinsin mi?', text: 'Bu mesaj herkesten kalıcı olarak silinecek. Geri alınamaz.', ok: 'Sil', cancel: 'Vazgeç', danger: true }).then(function (y) {
+        if (y) run(db.collection('messages').doc(m.id).delete(), 'Mesaj silindi.');
+      });
+    }
+    function delConv(c) {
+      GR2.confirm({ title: 'Bu sohbet silinsin mi?', text: c.title + ' arasındaki ' + c.list.length + ' mesaj kalıcı olarak silinecek. Geri alınamaz.', ok: 'Sohbeti sil', cancel: 'Vazgeç', danger: true }).then(function (y) {
+        if (!y) return;
+        run(delRefs(c.list.map(function (m) { return db.collection('messages').doc(m.id); })), 'Sohbet silindi.').then(function () { if (alive && view === 'thread') drawList(); });
+      });
+    }
+    function delAll() {
+      GR2.confirm({ title: 'TÜM mesajlar silinsin mi?', text: 'Sitedeki bütün sohbetler (' + msgs.length + ' mesaj) ve okunmamış bildirimleri kalıcı olarak silinecek. Geri alınamaz.', ok: 'Hepsini sil', cancel: 'Vazgeç', danger: true }).then(function (y) {
+        if (!y) return;
+        run(Promise.all([db.collection('messages').get(), db.collection('inbox').get(), db.collection('seen').get()]).then(function (r) {
+          var refs = []; r.forEach(function (qs) { qs.forEach(function (d) { refs.push(d.ref); }); });
+          return delRefs(refs);
+        }), 'Tüm mesajlar silindi.');
+      });
+    }
 
     function destroy() { alive = false; if (unsub) { try { unsub(); } catch (e) {} } unsub = null; }
     function nm(uid) {
@@ -84,6 +120,7 @@
       });
       card.appendChild(fc);
       var stat = el('p', 'hint', ''); stat.id = 'dmStat'; card.appendChild(stat);
+      card.appendChild(btn('sbtn dan', '🗑️ Tüm mesajları sil', delAll));
       listBox = el('div', 'clist'); card.appendChild(listBox);
       host.appendChild(card);
       fill();
@@ -124,6 +161,7 @@
       top.appendChild(btn('sbtn', '← Geri', drawList));
       var t = el('div', 'card-top-t'); t.appendChild(el('h2', 'neon-italic y', c.title));
       t.appendChild(el('div', 'mut', c.list.length + ' mesaj')); top.appendChild(t);
+      top.appendChild(btn('sbtn dan', '🗑️ Sohbeti sil', function () { delConv(c); }));
       card.appendChild(top);
       var box = el('div', 'msgs dm-all');
       var firstFrom = c.list[0].from, lastDay = '';
@@ -140,6 +178,7 @@
         if (m.edited) foot.appendChild(el('span', 'medited', 'düzenlendi'));
         if (m.deleted) foot.appendChild(el('span', 'dm-tag', 'gönderen sildi'));
         foot.appendChild(el('span', '', hm));
+        foot.appendChild(btn('dm-x', '🗑️', function () { delOne(m); }));
         b.appendChild(foot);
         box.appendChild(b);
       });
