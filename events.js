@@ -285,7 +285,7 @@
       if (a.status === 'draft') {
         act.appendChild(btn('sbtn pri', 'Düzenle', function () { openEditor(a.id); }));
       } else if (a.status === 'ready') {
-        var sb = btn('sbtn pri', '▶ Start event', null);
+        var sb = btn('sbtn pri', '▶ Etkinliği başlat', null);
         sb.addEventListener('click', function () {
           GR2.confirm({
             title: '"' + a.title + '" başlatılsın mı?',
