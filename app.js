@@ -191,6 +191,7 @@
     destroyPanel();
     if (GR2.mailbox) GR2.mailbox.stop();
     if (GR2.photos) GR2.photos.stop();
+    if (GR2.presence) GR2.presence.stop();
     if (GR2.notify) GR2.notify.stop();
     if (!fu) {
       user = null; current = null; locks = {};
@@ -264,6 +265,7 @@
       unsubBadge = GR2.notify.subscribe(buildMenu);
     }
     if (GR2.photos) GR2.photos.start(db);
+    if (GR2.presence) GR2.presence.start(db, user.uid, isT());
     if (GR2.mailbox) GR2.mailbox.start({ db: db, user: user, isT: isT() });
   }
 

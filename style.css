@@ -653,3 +653,12 @@ body{overscroll-behavior-y:none}
 button,.btn,.sbtn,.fchip,.crow,.mp-item{touch-action:manipulation}
 /* iPhone, 16 px'ten küçük yazı alanına odaklanınca sayfayı yakınlaştırıp kaydırır; bunu önle */
 @media (max-width:820px){input,textarea,select{font-size:16px!important}}
+
+/* --- Son giriş / aktiflik yazısı --- */
+.crow .cnb{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.crow .cnb .cn{flex:none}
+.cseen{display:block;font-size:.74rem;color:var(--mut);line-height:1.25;font-weight:500}
+.cseen.on{color:#35e08a;font-weight:700}
+.cseen.old{color:#ff8a8a}
+.mp-item .cseen{margin:1px 0 2px}
+.cw-n .cseen{margin-top:2px}

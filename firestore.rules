@@ -258,6 +258,15 @@ service cloud.firestore {
 
     // Profil fotoğrafları: herkes okur; herkes sadece kendi fotoğrafını koyar / kaldırır (küçük JPEG).
     // Öğretmenler ve geliştirici uygunsuz bir fotoğrafı silebilir.
+    // Son giriş zamanı: herkes okur, herkes yalnızca kendi kaydını sunucu saatiyle yazar
+    match /presence/{uid} {
+      allow read: if signedIn();
+      allow create, update: if signedIn() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['t'])
+        && request.resource.data.t == request.time;
+      allow delete: if isDev();
+    }
+
     match /photos/{uid} {
       allow read: if signedIn();
       allow create, update: if signedIn() && request.auth.uid == uid

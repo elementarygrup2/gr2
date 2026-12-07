@@ -28,10 +28,11 @@
     var db = ctx.db, me = ctx.user.uid, btn = $('mailBtn'), panel = $('mailPanel');
     if (!btn) return;
     btn.hidden = false;
-    btn.onclick = function (e) { e.stopPropagation(); panel.hidden = !panel.hidden; if (!panel.hidden) { M.q = ''; render(true); } };
+    btn.onclick = function (e) { e.stopPropagation(); panel.hidden = !panel.hidden; if (!panel.hidden) { M.q = ''; if (GR2.presence) GR2.presence.load(db).then(function () { render(); }); render(true); } };
     panel.onclick = function (e) { e.stopPropagation(); };
     M.docClick = function (e) { if (!panel.hidden && !panel.contains(e.target) && e.target !== btn) panel.hidden = true; };
     document.addEventListener('click', M.docClick);
+    if (GR2.presence) GR2.presence.load(db).then(function () { render(); });
     GR2.notify.loadDirectory(db).then(function (a) { a.forEach(function (d) { M.dir[d.uid] = d; }); render(); }).catch(function () {});
     M.stops.push(db.collection('messages').where('to', '==', me).onSnapshot(function (qs) { M.to = pack(qs); render(); }, function () {}));
     M.stops.push(db.collection('messages').where('from', '==', me).onSnapshot(function (qs) { M.from = pack(qs); render(); }, function () {}));
@@ -106,6 +107,7 @@
       var st = M.dir[t.key] && M.dir[t.key].staff;
       if (st) nr.appendChild(el('span', 'ctag', st));
       b.appendChild(nr);
+      if (GR2.presence) b.appendChild(GR2.presence.badge(t.key, !!st));
       var prev = (m.from === me ? 'Sen: ' : '') + m.text;
       b.appendChild(el('div', 'mp-t', prev + ' · ' + short(m.ms)));
       it.appendChild(b);

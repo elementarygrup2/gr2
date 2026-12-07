@@ -34,6 +34,7 @@
     }
     function stopMsgs() { if (msgUnsub) { try { msgUnsub(); } catch (e) {} } msgUnsub = null; }
 
+    if (GR2.presence) GR2.presence.load(db).then(function () { if (alive && view === 'list') renderList(); });
     N.loadDirectory(db).then(function (a) { dir = a; dirLoaded = true; if (alive && view === 'list') renderList(); })
       .catch(function (e) {
         dirLoaded = true;
@@ -91,7 +92,9 @@
       list.forEach(function (c) {
         var r = el('button', 'crow' + (c.staff ? ' teacher' : '')); r.type = 'button';
         r.appendChild(GR2.avatar(c.key, c.name, 'av'));
-        r.appendChild(el('span', 'cn', c.name));
+        var cnb = el('span', 'cnb'); cnb.appendChild(el('span', 'cn', c.name));
+        if (GR2.presence) cnb.appendChild(GR2.presence.badge(c.key, !!c.staff));
+        r.appendChild(cnb);
         if (c.staff) r.appendChild(el('span', 'ctag', c.staff));
         if (N.unread(c.key)) r.appendChild(el('span', 'udot', ''));
         r.addEventListener('click', function () { c.teacher ? renderChoice(c) : openChat(c); });
@@ -184,7 +187,7 @@
       var card = el('div', 'card chat-card');
       var top = el('div', 'card-top');
       top.appendChild(btn('sbtn', '← Geri', renderList));
-      var t = el('div', 'card-top-t chat-who'); t.appendChild(GR2.avatar(c.key, c.name, 's48 zoom')); var tn = el('div', 'cw-n'); tn.appendChild(el('h2', 'neon-italic y', c.name)); if (c.staff) tn.appendChild(el('div', 'mut', c.staff)); t.appendChild(tn); top.appendChild(t);
+      var t = el('div', 'card-top-t chat-who'); t.appendChild(GR2.avatar(c.key, c.name, 's48 zoom')); var tn = el('div', 'cw-n'); tn.appendChild(el('h2', 'neon-italic y', c.name)); if (c.staff) tn.appendChild(el('div', 'mut', c.staff)); if (GR2.presence && !c.teacherChoice) tn.appendChild(GR2.presence.badge(c.key, !!c.staff)); t.appendChild(tn); top.appendChild(t);
       card.appendChild(top);
       var box = el('div', 'msgs'); box.setAttribute('aria-live', 'polite');
       card.appendChild(box);
