@@ -21,8 +21,8 @@ body{
 code{font-family:ui-monospace,Menlo,Consolas,monospace;color:var(--y);font-size:.95em}
 
 /* ---------- Arka plan: zıt yönlerde akan neon ---------- */
-.bg{position:fixed;inset:0;overflow:hidden;z-index:0;pointer-events:none}
-.blob{position:absolute;width:60vmax;height:60vmax;border-radius:50%;filter:blur(90px);opacity:.26}
+.bg{position:fixed;top:0;left:0;width:100%;height:100%;overflow:hidden;z-index:0;pointer-events:none;transform:translateZ(0);contain:strict}
+.blob{position:absolute;width:60vmax;height:60vmax;border-radius:50%;opacity:.26;will-change:transform}
 .b-y{background:radial-gradient(circle,var(--y),transparent 65%);top:-28vmax;left:-28vmax;animation:driftY 24s ease-in-out infinite alternate}
 .b-r{background:radial-gradient(circle,var(--r),transparent 65%);bottom:-28vmax;right:-28vmax;animation:driftR 24s ease-in-out infinite alternate}
 @keyframes driftY{to{transform:translate(55vmax,45vmax)}}   /* sarı: sol-üstten sağ-alta */
@@ -44,7 +44,7 @@ code{font-family:ui-monospace,Menlo,Consolas,monospace;color:var(--y);font-size:
 .r{color:var(--r);text-shadow:0 0 6px rgba(255,51,85,.9),0 0 18px var(--r-glow),0 0 44px rgba(255,51,85,.32)}
 
 /* ---------- Giriş ekranı ---------- */
-.login{position:relative;z-index:1;min-height:100vh;min-height:100dvh;display:flex;justify-content:center;padding:clamp(28px,7vh,80px) 16px 48px}
+.login{position:relative;z-index:1;min-height:100vh;min-height:100svh;display:flex;justify-content:center;padding:clamp(28px,7vh,80px) 16px 48px}
 .login-inner{width:100%;max-width:540px;text-align:center}
 .badge{display:inline-block;padding:6px 14px;border:1px solid var(--line);border-radius:999px;font-size:.74rem;letter-spacing:.14em;text-transform:uppercase;color:var(--mut);background:rgba(255,255,255,.03)}
 .hero{margin-top:22px;font-size:clamp(2.3rem,10vw,4.4rem);line-height:1.1}
@@ -109,10 +109,10 @@ code{font-family:ui-monospace,Menlo,Consolas,monospace;color:var(--y);font-size:
 .demo{margin-top:14px;font-size:.74rem;color:var(--mut);border:1px dashed var(--line);border-radius:10px;padding:8px 10px}
 
 /* ---------- Uygulama kabuğu ---------- */
-.app{position:relative;z-index:1;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column}
+.app{position:relative;z-index:1;min-height:100vh;min-height:100svh;display:flex;flex-direction:column}
 .topbar{
   position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:12px;
-  padding:10px 14px;background:rgba(7,6,13,.82);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+  padding:10px 14px;background:rgba(7,6,13,.96);transform:translateZ(0);
   border-bottom:1px solid var(--line);
 }
 .burger{width:44px;height:44px;flex:none;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.04);cursor:pointer;display:grid;place-content:center;gap:5px}
@@ -445,7 +445,7 @@ button.rrow:hover{border-color:var(--y)}
 .crow .cn{flex:1;min-width:0;overflow-wrap:anywhere;font-weight:600}
 .crow .ctag{font-size:.72rem;color:var(--y)}
 .chat-card{display:flex;flex-direction:column}
-.msgs{height:min(56vh,520px);min-height:260px;overflow-y:auto;display:flex;flex-direction:column;gap:6px;padding:10px 4px;margin-top:8px;scroll-behavior:smooth}
+.msgs{height:min(56vh,520px);min-height:260px;overflow-y:auto;display:flex;flex-direction:column;gap:6px;padding:10px 4px;margin-top:8px;scroll-behavior:auto}
 .day-sep{align-self:center;font-size:.72rem;color:var(--mut);padding:3px 10px;border-radius:99px;background:rgba(255,255,255,.06);margin:6px 0}
 .msg{max-width:82%;padding:8px 12px;border-radius:16px;line-height:1.4}
 .msg .mt{white-space:pre-wrap;overflow-wrap:anywhere}
@@ -644,3 +644,12 @@ button.rrow:hover{border-color:var(--y)}
 .pzoom{position:fixed;inset:0;z-index:200;background:rgba(0,0,0,.82);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;cursor:zoom-out;padding:20px}
 .pzoom img{width:min(86vw,420px);height:min(86vw,420px);object-fit:cover;border-radius:50%;border:3px solid var(--y);box-shadow:0 0 40px var(--y-glow,rgba(255,225,77,.35))}
 .pz-n{color:#fff;font-weight:700;font-size:1.1rem}
+
+/* --- Telefonda sıçrama / titreme düzeltmeleri --- */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%;overscroll-behavior-y:none}
+body{overscroll-behavior-y:none}
+.msgs,.mp-list,.menu,.mx-wrap,.modal,.mailpanel{overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+#content.settled .card,#content.settled .qcard{animation:none}
+button,.btn,.sbtn,.fchip,.crow,.mp-item{touch-action:manipulation}
+/* iPhone, 16 px'ten küçük yazı alanına odaklanınca sayfayı yakınlaştırıp kaydırır; bunu önle */
+@media (max-width:820px){input,textarea,select{font-size:16px!important}}

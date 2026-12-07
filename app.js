@@ -335,6 +335,9 @@
   function setContent(title, node) {
     $('#topTitle').textContent = title;
     var c = $('#content'); c.innerHTML = ''; c.appendChild(node);
+    // Kartın açılış animasyonu sadece panel ilk açılırken oynasın; sonraki yenilemelerde kart aşağı yukarı sıçramasın
+    c.classList.remove('settled');
+    clearTimeout(setContent.t); setContent.t = setTimeout(function () { c.classList.add('settled'); }, 600);
     window.scrollTo(0, 0);
   }
 

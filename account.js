@@ -41,7 +41,7 @@
       var f = file.files && file.files[0]; file.value = '';
       if (!f) return;
       addB.disabled = true; pmsg.classList.remove('okmsg'); pmsg.textContent = '';
-      GR2.photos.fromFile(f).then(function (url) { return GR2.photos.save(db, u.uid, u.ad, url); })
+      GR2.photos.fromFile(f).then(function (set) { return GR2.photos.save(db, u.uid, u.ad, set); })
         .then(function () { pmsg.classList.add('okmsg'); pmsg.textContent = 'Fotoğrafın kaydedildi. Artık sitede adının yanında görünür.'; })
         .catch(function (e) {
           var m = e && e.message;
@@ -80,7 +80,12 @@
       var l = el('label', '', label); l.setAttribute('for', id);
       var i = document.createElement('input');
       i.type = 'password'; i.id = id; i.autocomplete = 'off'; i.placeholder = ph || '';
-      if (!isT) { i.inputMode = 'numeric'; i.maxLength = 8; }
+      if (!isT) {
+        // Öğrenci girişindeki gibi sadece rakam klavyesi açılsın (iPhone için hem inputmode hem pattern)
+        i.setAttribute('inputmode', 'numeric'); i.setAttribute('pattern', '[0-9]*');
+        i.maxLength = (id === 'acCur') ? 8 : 6;
+        i.addEventListener('input', function () { var v = i.value.replace(/\D+/g, ''); if (v !== i.value) i.value = v; });
+      }
       f.appendChild(l); f.appendChild(i); form.appendChild(f);
       return i;
     }
