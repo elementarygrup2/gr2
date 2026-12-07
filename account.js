@@ -140,7 +140,7 @@
     // Kontrol satırı: hangi sürüm yüklü, fotoğraf kaç piksel kayıtlı
     var ver = el('p', 'muted'); ver.style.cssText = 'font-size:12px;opacity:.7;margin-top:10px';
     ver.textContent = 'Site sürümü: 20261207 · Fotoğraf kalitesi: kontrol ediliyor…';
-    host.appendChild(ver);
+    card.insertBefore(ver, info);
     if (GR2.photos.getHD && GR2.photos.get(u.uid)) {
       GR2.photos.getHD(u.uid).then(function (hd) {
         if (!alive) return;
