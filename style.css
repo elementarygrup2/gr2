@@ -662,3 +662,10 @@ button,.btn,.sbtn,.fchip,.crow,.mp-item{touch-action:manipulation}
 .cseen.old{color:#ff8a8a}
 .mp-item .cseen{margin:1px 0 2px}
 .cw-n .cseen{margin-top:2px}
+
+/* --- Sohbet: aktif grupları, fotoğraf düğmeleri ve fotoğraflı mesaj --- */
+.lgrp{font-size:.72rem;letter-spacing:.04em;color:var(--mut);margin:10px 4px 2px;font-weight:700;text-transform:none}
+.composer .attach{flex:none;width:42px;height:46px;border-radius:14px;border:1px solid var(--line);background:rgba(255,255,255,.05);font-size:1.15rem;cursor:pointer;color:var(--txt)}
+.composer .attach:disabled{opacity:.5}
+.msg .mimg{display:block;max-width:min(240px,100%);max-height:300px;border-radius:12px;cursor:zoom-in;margin-bottom:4px;background:rgba(255,255,255,.06)}
+.mm-react{flex-wrap:wrap}

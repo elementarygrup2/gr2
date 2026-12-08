@@ -108,7 +108,7 @@
       if (st) nr.appendChild(el('span', 'ctag', st));
       b.appendChild(nr);
       if (GR2.presence) b.appendChild(GR2.presence.badge(t.key, !!st));
-      var prev = (m.from === me ? 'Sen: ' : '') + m.text;
+      var prev = (m.from === me ? 'Sen: ' : '') + (m.img ? '📷 Fotoğraf' + (m.text ? ' · ' + m.text : '') : m.text);
       b.appendChild(el('div', 'mp-t', prev + ' · ' + short(m.ms)));
       it.appendChild(b);
       if (un) it.appendChild(el('span', 'udot', ''));

@@ -139,7 +139,7 @@
         r.appendChild(GR2.avatar(c.ppl[0] || '', c.ppl.length ? nm(c.ppl[0]) : '?', 'av'));
         var mid = el('span', 'cn');
         mid.appendChild(el('div', '', c.title));
-        var lt = c.last.deleted ? '🚫 ' + (c.last.text || '') : (c.last.text || '');
+        var lt0 = c.last.img ? '📷 Fotoğraf' + (c.last.text ? ' · ' + c.last.text : '') : (c.last.text || ''); var lt = c.last.deleted ? '🚫 ' + lt0 : lt0;
         mid.appendChild(el('div', 'dm-prev', nm(c.last.from).split(' (')[0] + ': ' + lt));
         r.appendChild(mid);
         var side = el('span', 'dm-side');
@@ -170,7 +170,8 @@
         if (day !== lastDay) { box.appendChild(el('div', 'day-sep', day)); lastDay = day; }
         var b = el('div', 'msg ' + (m.from === firstFrom ? 'me' : 'them') + (m.deleted ? ' dm-del' : ''));
         var wr = el('div', 'dm-who'); wr.appendChild(GR2.avatar(m.from, nm(m.from), 's20')); wr.appendChild(document.createTextNode(' ' + nm(m.from))); b.appendChild(wr);
-        b.appendChild(el('div', 'mt', m.text));
+        if (m.img) { var dim = document.createElement('img'); dim.className = 'mimg'; dim.src = m.img; dim.alt = 'Fotoğraf'; dim.addEventListener('click', function () { GR2.photos.zoom(m.img, '', null); }); b.appendChild(dim); }
+        if (m.text) b.appendChild(el('div', 'mt', m.text));
         if (m.orig != null && m.orig !== m.text) b.appendChild(el('div', 'dm-orig', 'İlk hali: ' + m.orig));
         var rk = Object.keys(m.reactions || {});
         if (rk.length) b.appendChild(el('div', 'dm-orig', rk.map(function (k) { return nm(k).split(' (')[0] + ' ' + m.reactions[k]; }).join(' · ')));

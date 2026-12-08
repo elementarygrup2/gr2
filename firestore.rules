@@ -206,16 +206,24 @@ service cloud.firestore {
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['reactions'])
           && request.resource.data.get('reactions', {}).diff(resource.data.get('reactions', {})).affectedKeys().hasOnly([request.auth.uid])
           && (!(request.auth.uid in request.resource.data.get('reactions', {}))
-              || request.resource.data.reactions[request.auth.uid] in ['❤️', '👍', '👏', '😎', '😡', '😞', '😭']))
+              || request.resource.data.reactions[request.auth.uid] in ['❤️', '😂', '👍', '👏', '😎', '😡', '😞', '😭']))
       );
       allow create: if signedIn()
         && (isTeacher() || !chatLocked())
-        && request.resource.data.keys().hasOnly(['cid', 'from', 'to', 'text', 'at'])
+        && request.resource.data.keys().hasOnly(['cid', 'from', 'to', 'text', 'at', 'img'])
         && request.resource.data.from == request.auth.uid
         && request.resource.data.at == request.time
         && request.resource.data.text is string
-        && request.resource.data.text.size() >= 1
         && request.resource.data.text.size() <= 1000
+        && (request.resource.data.text.size() >= 1
+            || ('img' in request.resource.data
+                && request.resource.data.img is string
+                && request.resource.data.img.size() <= 230000
+                && request.resource.data.img.matches('data:image/jpeg;base64,.*')))
+        && (!('img' in request.resource.data)
+            || (request.resource.data.img is string
+                && request.resource.data.img.size() <= 230000
+                && request.resource.data.img.matches('data:image/jpeg;base64,.*')))
         && request.resource.data.to is string
         && request.resource.data.to != request.auth.uid
         && request.resource.data.cid == (request.auth.uid < request.resource.data.to

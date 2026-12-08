@@ -89,7 +89,18 @@
         listBox.appendChild(el('div', 'notice warn', isT ? 'Öğrenci listesi boş. Önce öğrenci hesaplarını aç, sonra öğretmen olarak bir kez giriş yap.' : 'Sınıf listesi henüz hazır değil. Öğretmenin öğrenci hesaplarını açtıktan sonra burada görünecek.'));
       } else if (!list.length) { listBox.appendChild(el('div', 'empty', 'Kimse bulunamadı.')); }
       if (!list.length) return;
-      list.forEach(function (c) {
+      var Pz = GR2.presence, act = [], rest = list;
+      if (Pz) {
+        act = list.filter(function (c) { return Pz.info(c.key, !!c.staff).on; });
+        rest = list.filter(function (c) { return !Pz.info(c.key, !!c.staff).on; });
+      }
+      // "Aktifler" başlığı yalnızca aktif biri varsa görünür
+      var ordered = [];
+      if (act.length) { ordered.push({ h: 'Aktifler' }); act.forEach(function (c) { ordered.push({ c: c }); }); if (rest.length) ordered.push({ h: 'Aktif olmayanlar' }); }
+      rest.forEach(function (c) { ordered.push({ c: c }); });
+      ordered.forEach(function (o) {
+        if (o.h) { listBox.appendChild(el('div', 'lgrp', o.h)); return; }
+        var c = o.c;
         var r = el('button', 'crow' + (c.staff ? ' teacher' : '')); r.type = 'button';
         r.appendChild(GR2.avatar(c.key, c.name, 'av'));
         var cnb = el('span', 'cnb'); cnb.appendChild(el('span', 'cn', c.name));
@@ -196,6 +207,27 @@
       ta.rows = 1; ta.maxLength = MAXLEN; ta.placeholder = 'Mesaj yaz…';
       ta.setAttribute('aria-label', 'Mesaj');
       var sendB = el('button', 'send', '➤'); sendB.type = 'submit'; sendB.setAttribute('aria-label', 'Gönder');
+      var camB = el('button', 'attach', '📷'); camB.type = 'button'; camB.setAttribute('aria-label', 'Kamerayla fotoğraf çek');
+      var galB = el('button', 'attach', '🖼️'); galB.type = 'button'; galB.setAttribute('aria-label', 'Galeriden fotoğraf seç');
+      var camI = document.createElement('input'); camI.type = 'file'; camI.accept = 'image/*'; camI.setAttribute('capture', 'environment'); camI.hidden = true;
+      var galI = document.createElement('input'); galI.type = 'file'; galI.accept = 'image/*'; galI.hidden = true;
+      camB.addEventListener('click', function () { camI.click(); });
+      galB.addEventListener('click', function () { galI.click(); });
+      function pick(inp) {
+        var f = inp.files && inp.files[0]; inp.value = '';
+        if (!f) return;
+        camB.disabled = galB.disabled = true; ctx.toast('Fotoğraf hazırlanıyor…');
+        GR2.photos.forChat(f).then(function (data) { return sendImg(data); })
+          .then(function () { ctx.toast('Fotoğraf gönderildi.'); })
+          .catch(function (err) {
+            var m = err && err.message;
+            ctx.toast(m === 'type' ? 'Lütfen bir fotoğraf seç.' : m === 'big' ? 'Fotoğraf çok büyük.' : m === 'decode' ? 'Bu fotoğraf açılamadı.' : isPerm(err) ? 'Fotoğraf gönderilemedi. Sohbet kilitli olabilir.' : 'Fotoğraf gönderilemedi. İnternetini kontrol et.');
+          })
+          .then(function () { camB.disabled = galB.disabled = false; });
+      }
+      camI.addEventListener('change', function () { pick(camI); });
+      galI.addEventListener('change', function () { pick(galI); });
+      form.appendChild(camB); form.appendChild(galB); form.appendChild(camI); form.appendChild(galI);
       form.appendChild(ta); form.appendChild(sendB);
       card.appendChild(form);
       host.appendChild(card);
@@ -266,7 +298,7 @@
       });
       mn.appendChild(rr);
       if (m.from === me) {
-        mn.appendChild(btn('mm-item', '✏️ Düzenle', function () { closeMenu(); editing = m.id; editDraft = m.text; drawMsgs(cur.box, false); }));
+        if (!m.img) mn.appendChild(btn('mm-item', '✏️ Düzenle', function () { closeMenu(); editing = m.id; editDraft = m.text; drawMsgs(cur.box, false); }));
         mn.appendChild(btn('mm-item dan', '🗑️ Sil', function () { closeMenu(); deleteMsg(m); }));
       }
       document.body.appendChild(mn);
@@ -321,7 +353,12 @@
           b.appendChild(ar);
           setTimeout(function () { ta.focus(); }, 30);
         } else {
-          b.appendChild(el('div', 'mt', m.text));
+          if (m.img) {
+            var pim = document.createElement('img'); pim.className = 'mimg'; pim.src = m.img; pim.alt = 'Fotoğraf'; pim.loading = 'lazy';
+            pim.addEventListener('click', function () { GR2.photos.zoom(m.img, '', null); });
+            b.appendChild(pim);
+          }
+          if (m.text) b.appendChild(el('div', 'mt', m.text));
           var foot = el('div', 'mh');
           if (m.edited) foot.appendChild(el('span', 'medited', 'düzenlendi'));
           foot.appendChild(el('span', '', hm));
@@ -348,6 +385,15 @@
         if (!y) return;
         db.collection('messages').doc(m.id).update({ deleted: true }).catch(function () { ctx.toast('Mesaj silinemedi. İnternetini kontrol et.'); });
       });
+    }
+
+    function sendImg(data) {
+      var batch = db.batch(), ts = firebase.firestore.FieldValue.serverTimestamp();
+      batch.set(db.collection('messages').doc(), { cid: cur.cid, from: me, to: cur.to, text: '', img: data, at: ts });
+      var o = {}; o[cur.field] = ts;
+      batch.set(db.collection('inbox').doc(cur.inboxWho), o, { merge: true });
+      setTimeout(function () { if (cur && cur.box) cur.box.scrollTop = cur.box.scrollHeight; }, 50);
+      return batch.commit();
     }
 
     function send(text) {

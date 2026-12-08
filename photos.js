@@ -131,6 +131,34 @@
     return out.length <= maxChars && out.indexOf('data:image/jpeg;base64,') === 0 ? out : null;
   }
 
+  // Sohbet fotoğrafı: oranı korur, en uzun kenar ≤ 1280 px, ≤ ~200 KB JPEG (kameradan da galeriden de)
+  var MAX_CHAT = 220000;
+  P.forChat = function (file) {
+    return new Promise(function (resolve, reject) {
+      if (!file || !/^image\//.test(file.type)) return reject(new Error('type'));
+      if (file.size > 40 * 1024 * 1024) return reject(new Error('big'));
+      var url = URL.createObjectURL(file), im = new Image();
+      im.onload = function () {
+        try {
+          var long = Math.max(im.naturalWidth, im.naturalHeight), dim = Math.min(1280, long), out = null;
+          for (var tries = 0; tries < 5 && !out; tries++) {
+            var k = dim / long, c = document.createElement('canvas');
+            c.width = Math.max(1, Math.round(im.naturalWidth * k)); c.height = Math.max(1, Math.round(im.naturalHeight * k));
+            var g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
+            g.imageSmoothingQuality = 'high'; g.drawImage(im, 0, 0, c.width, c.height);
+            out = jpeg(c, 0.8, MAX_CHAT);
+            dim = Math.round(dim * 0.8);
+          }
+          URL.revokeObjectURL(url);
+          if (!out) return reject(new Error('fmt'));
+          resolve(out);
+        } catch (e) { reject(e); }
+      };
+      im.onerror = function () { URL.revokeObjectURL(url); reject(new Error('decode')); };
+      im.src = url;
+    });
+  };
+
   // Dosya -> { thumb: 256 px kare JPEG, hd: 1080 px kare JPEG } (ortadan kırpılır)
   P.fromFile = function (file) {
     return new Promise(function (resolve, reject) {
