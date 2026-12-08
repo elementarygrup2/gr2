@@ -139,15 +139,16 @@
     host.appendChild(card);
     // Kontrol satırı: hangi sürüm yüklü, fotoğraf kaç piksel kayıtlı
     var ver = el('p', 'muted'); ver.style.cssText = 'font-size:12px;opacity:.7;margin-top:10px';
-    ver.textContent = 'Site sürümü: 20261207 · Fotoğraf kalitesi: kontrol ediliyor…';
+    ver.textContent = 'Site sürümü: 20261208 · Fotoğraf kalitesi: kontrol ediliyor…';
+    setTimeout(function () { var P = GR2.presence; if (alive && P && P.err) ver.textContent += ' · ⚠ Giriş kaydın yazılamadı (' + P.err + '): firestore.rules Firebase\'de yayınlanmamış olabilir'; }, 3500);
     card.insertBefore(ver, info);
     if (GR2.photos.getHD && GR2.photos.get(u.uid)) {
       GR2.photos.getHD(u.uid).then(function (hd) {
         if (!alive) return;
-        if (!hd) { ver.textContent = 'Site sürümü: 20261207 · Fotoğraf eski kalitede (144p). Fotoğrafı yeniden seç.'; return; }
-        var im = new Image(); im.onload = function () { if (alive) ver.textContent = 'Site sürümü: 20261207 · Fotoğraf kalitesi: ' + Math.min(im.naturalWidth, im.naturalHeight) + 'p ✓'; }; im.src = hd;
+        if (!hd) { ver.textContent = 'Site sürümü: 20261208 · Fotoğraf eski kalitede (144p). Fotoğrafı yeniden seç.'; return; }
+        var im = new Image(); im.onload = function () { if (alive) ver.textContent = 'Site sürümü: 20261208 · Fotoğraf kalitesi: ' + Math.min(im.naturalWidth, im.naturalHeight) + 'p ✓'; }; im.src = hd;
       });
-    } else ver.textContent = 'Site sürümü: 20261207 · Fotoğraf yok';
+    } else ver.textContent = 'Site sürümü: 20261208 · Fotoğraf yok';
     // ---- İpuçları + geliştiriciye ulaş ----
     var tips = el('div', 'acct-tips');
     tips.appendChild(el('h3', 'sec-title', 'Güvenlik ipuçları'));

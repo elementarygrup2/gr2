@@ -83,15 +83,15 @@
   function syncDirectory(db) {
     return Promise.all([db.collection('users').get(), db.collection('directory').get()]).then(function (r) {
       var have = {}, want = {}, b = db.batch(), cnt = 0;
-      r[1].forEach(function (d) { var x = d.data(); have[d.id] = (x.ad || '') + '|' + (x.staff || ''); });
+      r[1].forEach(function (d) { var x = d.data(); have[d.id] = (x.ad || '') + '|' + (x.staff || '') + '|' + (x.pw === true ? '1' : x.pw === false ? '0' : '?'); });
       r[0].forEach(function (d) {
         var x = d.data(), ad = x.ad || '?';
-        if (x.role === 'student') want[d.id] = { ad: ad };
+        if (x.role === 'student') want[d.id] = { ad: ad, pw: x.pwSet === true };
         else if (x.role === 'teacher' && x.dev !== true) want[d.id] = { ad: ad, staff: x.loginName === 'gelistirici' ? 'Geliştirici' : 'Öğretmen' };
       });
       Object.keys(want).forEach(function (id) {
         var w = want[id];
-        if (have[id] !== w.ad + '|' + (w.staff || '')) { b.set(db.collection('directory').doc(id), w); cnt++; }
+        if (have[id] !== w.ad + '|' + (w.staff || '') + '|' + (w.pw === true ? '1' : w.pw === false ? '0' : '?')) { b.set(db.collection('directory').doc(id), w); cnt++; }
       });
       Object.keys(have).forEach(function (id) { if (!want[id]) { b.delete(db.collection('directory').doc(id)); cnt++; } });
       if (cnt) return b.commit().then(function () { N.dir = null; });
@@ -106,7 +106,7 @@
       if (N.dir) return N.dir;
       return db.collection('directory').get().then(function (qs) {
         var a = [];
-        qs.forEach(function (d) { var x = d.data(); a.push({ uid: d.id, ad: x.ad || '?', staff: x.staff || '' }); });
+        qs.forEach(function (d) { var x = d.data(); a.push({ uid: d.id, ad: x.ad || '?', staff: x.staff || '', pw: x.pw }); });
         a.sort(function (x, y) { return x.ad.localeCompare(y.ad, 'tr'); });
         N.dir = a; return a;
       });

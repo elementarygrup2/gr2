@@ -11,7 +11,8 @@
   function write() {
     if (!P.db || !P.uid) return;
     P.lastW = Date.now();
-    P.db.collection('presence').doc(P.uid).set({ t: firebase.firestore.FieldValue.serverTimestamp() }).catch(function () {});
+    P.err = '';
+    P.db.collection('presence').doc(P.uid).set({ t: firebase.firestore.FieldValue.serverTimestamp() }).then(function () { P.ok = true; }).catch(function (e) { P.err = (e && e.code) || 'hata'; console.warn('Giriş kaydı yazılamadı', e); });
     P.map[P.uid] = Date.now();
   }
   function onVis() { if (!document.hidden && Date.now() - P.lastW > 120000) write(); }
@@ -25,7 +26,7 @@
   P.stop = function () {
     if (P.timer) clearInterval(P.timer); P.timer = null;
     document.removeEventListener('visibilitychange', onVis);
-    P.db = null; P.uid = null; P.isT = false; P.pw = null; P.map = {}; P.at = 0; P.p = null;
+    P.db = null; P.uid = null; P.isT = false; P.pw = null; P.dpw = null; P.err = ''; P.ok = false; P.map = {}; P.at = 0; P.p = null;
   };
 
   // Hepsini oku (2 dakika önbellek). Hata olursa boş harita döner, ekran bozulmaz.
@@ -34,7 +35,10 @@
     if (P.p && now - P.at < 120000) return P.p;
     P.at = now;
     var pwP = P.isT ? db.collection('users').get().then(function (qs) { var w = {}; qs.forEach(function (d) { w[d.id] = d.data().pwSet === true; }); P.pw = w; }).catch(function () {}) : Promise.resolve();
-    P.p = pwP.then(function () { return db.collection('presence').get(); }).then(function (qs) {
+    var dirP = (GR2.notify && GR2.notify.loadDirectory ? GR2.notify.loadDirectory(db) : Promise.resolve([])).then(function (a) {
+      var w = {}; a.forEach(function (d) { if (d.pw === true || d.pw === false) w[d.uid] = d.pw; }); P.dpw = w;
+    }).catch(function () {});
+    P.p = Promise.all([pwP, dirP]).then(function () { return db.collection('presence').get(); }).then(function (qs) {
       var m = {};
       qs.forEach(function (d) { var t = d.data().t; m[d.id] = t && t.toMillis ? t.toMillis() : 0; });
       if (P.uid) m[P.uid] = Date.now();
@@ -48,8 +52,10 @@
     var ms = P.map[uid];
     if (!ms) {
       if (staff) return { t: 'Henüz çevrim içi olmadı', on: false, none: true };
-      if (P.pw && P.pw[uid]) return { t: 'Çevrim içi bilgisi yok', on: false, none: true };
-      return { t: 'Henüz şifre oluşturmadı', on: false, none: true };
+      // Şifre durumu: öğretmen users'tan (kesin), öğrenciler rehberden bilir. Bilinmiyorsa "şifre oluşturmadı" DEMEZ.
+      var pw = P.pw && uid in P.pw ? P.pw[uid] : (P.dpw && uid in P.dpw ? P.dpw[uid] : undefined);
+      if (pw === false) return { t: 'Henüz şifre oluşturmadı', on: false, none: true };
+      return { t: 'Son giriş bilinmiyor', on: false, none: true };
     }
     var diff = Math.max(0, Date.now() - ms), mins = Math.floor(diff / 60000);
     if (mins < 6) return { t: 'Aktif', on: true };
