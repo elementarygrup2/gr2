@@ -721,3 +721,14 @@ button,.btn,.sbtn,.fchip,.crow,.mp-item{touch-action:manipulation}
 .gg-prev{display:grid;gap:4px;margin-top:10px}
 .gg-row{display:flex;justify-content:space-between;gap:10px;padding:6px 10px;border-radius:10px;background:rgba(255,255,255,.04)}
 .gg-row.bad{opacity:.55}
+
+/* --- Derin analiz --- */
+.deep-q,.deep-g{margin-top:8px}
+.deep-flag{margin-top:8px;padding:8px 10px;border-radius:10px;background:rgba(255,80,80,.08);border:1px solid rgba(255,80,80,.35);font-size:.9rem;overflow-wrap:anywhere}
+.deep-flag.good{background:rgba(80,255,150,.08);border-color:rgba(80,255,150,.4)}
+.deep-flag.clickable{cursor:pointer}
+.deep-qb{margin-top:10px;padding:10px 12px;border-radius:12px;background:rgba(255,225,77,.06);border:1px dashed rgba(255,225,77,.4)}
+.deep-qb-t{font-weight:700;margin-bottom:4px}
+.deep-opt{font-size:.88rem;margin-top:4px;color:var(--mut)}
+.deep-type{display:flex;align-items:center;gap:10px;font-size:1.1rem;margin:6px 0 10px}
+.deep-type .dt-e{font-size:1.8rem}

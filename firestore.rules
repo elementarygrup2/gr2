@@ -125,6 +125,11 @@ service cloud.firestore {
     match /events/{id} {
       allow read, write: if isTeacher();
     }
+    // Biten etkinliğin öğrenciye açık özeti (sorular, doğru cevap, sınıf istatistiği). Sadece öğretmen yazar.
+    match /eventPublic/{id} {
+      allow read: if signedIn();
+      allow write: if isTeacher();
+    }
     match /eventContent/{id} {
       allow read, write: if isTeacher();
     }

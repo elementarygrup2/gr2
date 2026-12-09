@@ -17,6 +17,7 @@ var PANELS = [
   { key: "odevlerim",    title: "Ödevlerim",     icon: "📚", teacherOnly: false },
   { key: "kisaetk",      title: "Kısa Etkinlik", icon: "⚡", teacherOnly: false },
   { key: "sohbet",       title: "Sosyal",        icon: "🌐", teacherOnly: false },
+  { key: "etk-gecmis",   title: "Kısa Etkinlik Geçmişim", icon: "🏅", teacherOnly: false, studentOnly: true },
   { key: "elestiri",     title: "Eleştiri Kutusu", icon: "📮", teacherOnly: false, studentOnly: true },
   { key: "raporla",      title: "Raporlama",     icon: "🚩", teacherOnly: false, studentOnly: true },
   { key: "create-asg",   title: "Ödev Oluştur", icon: "📝", teacherOnly: true },

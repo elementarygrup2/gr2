@@ -67,6 +67,23 @@
     });
 
     function curA() { return items.filter(function (x) { return x.id === selId; })[0]; }
+
+    // ---------- Derin analiz (deepana.js) ----------
+    var curDeep = null;
+    function deepOf(res) {
+      res.rows.forEach(function (r) { r.tm = r.rt; });
+      curDeep = GR2.deep.compute(res.rows, res.qstats, res.asked);
+      return curDeep;
+    }
+    function renderDeep() {
+      view = 'deep';
+      var a = curA(); if (!a) { renderPick(); return; }
+      var res = compute(), D = deepOf(res);
+      var c = newCard();
+      c.appendChild(topBar('← Geri', renderOverview, '🧠 Derin Analiz', a.title + ' · ' + res.rows.length + ' öğrenci',
+        btn('sbtn', '↻ Yenile', function () { refresh(renderDeep); })));
+      GR2.deep.classPage(c, D, { label: 'Bu etkinlikte', onOpen: renderStudentDetail });
+    }
     // ---------- Veri yükleme ----------
     function loadData(id) {
       return Promise.all([
@@ -249,11 +266,29 @@
       A.csv(A.fname(a.title) + '-etkinlik-analizi.csv', hdr, lines);
     }
 
+    // Öğrencilerin "Etkinlik Geçmişim" ekranı için açık özeti (soru + sınıf istatistiği) güncelle
+    var synced = {};
+    function syncPublic(a, res) {
+      var key = a.id + ':' + res.rows.length;
+      if (synced[key] || !data.qs.length) return;
+      synced[key] = true;
+      var rates = data.qs.map(function (q, i) { var s = res.qstats.filter(function (x) { return x.i === i; })[0]; return s ? Math.round(s.rate * 1000) / 1000 : -1; });
+      var dist = []; for (var j = 0; j <= data.qs.length; j++) dist.push(0);
+      res.rows.forEach(function (r) { dist[r.correct]++; });
+      db.collection('eventPublic').doc(a.id).set({
+        title: a.title || '', numQuestions: data.qs.length, numOptions: a.numOptions || 4,
+        asked: res.qstats.map(function (s) { return s.i; }),
+        questions: data.qs.map(function (q) { return { text: q.text, options: q.options, correct: q.correct }; }),
+        rates: rates, nPart: res.rows.length, scoreDist: dist, endedAt: a.endedAt || firebase.firestore.FieldValue.serverTimestamp()
+      }).catch(function () {});
+    }
+
     function renderOverview() {
       view = 'overview';
       var a = curA();
       if (!a) { renderPick(); return; }
       var res = compute();
+      syncPublic(a, res);
       var c = newCard();
       c.appendChild(topBar('← Etkinlikler', function () { selId = null; data = null; renderPick(); }, a.title,
         a.numQuestions + ' sorudan ' + res.asked + ' tanesi oynandı',
@@ -294,6 +329,7 @@
       var bb = el('div', 'bigbtns');
       bb.appendChild(btn('bigbtn', '👤 Öğrenci Analizi', renderStudents));
       bb.appendChild(btn('bigbtn', '❓ Soru Analizi', function () { renderQuestions(); }));
+      bb.appendChild(btn('bigbtn', '🧠 Derin Analiz', function () { renderDeep(); }));
       bb.appendChild(btn('bigbtn', '🗂️ Genel Tablo', function () { renderMatrix(); }));
       c.appendChild(bb);
       if (rows.length || res.absent.length) {
@@ -367,6 +403,7 @@
       nav.appendChild(idx > 0 ? btn('sbtn', '‹ ' + rows[idx - 1].ad, function () { renderStudentDetail(rows[idx - 1].uid); }) : el('span'));
       nav.appendChild(idx < rows.length - 1 ? btn('sbtn', rows[idx + 1].ad + ' ›', function () { renderStudentDetail(rows[idx + 1].uid); }) : el('span'));
       c.appendChild(nav);
+      deepOf(res); GR2.deep.studentBlock(c, curDeep, uid);
       d.qs.forEach(function (q, i) {
         if (qStarts[i] == null) return;
         var pick = r.pick[i], ok = r.ok[i], right = q.correct, qs = res.qstats.filter(function (x) { return x.i === i; })[0];
@@ -420,6 +457,7 @@
       var a = curA(); if (!a) { renderPick(); return; }
       var res = compute();
       var c = newCard();
+      deepOf(res);
       var wrap = A.menu('Sırala', SORTS, qSort, function (k) { qSort = k; renderQuestions(); });
       c.appendChild(topBar('← Geri', renderOverview, 'Soru Analizi', a.title + ' · ' + res.rows.length + ' öğrenci katıldı', wrap));
       if (!res.rows.length) { c.appendChild(el('div', 'empty', 'Kimse cevap vermedi.')); return; }
@@ -469,6 +507,7 @@
 
       c.appendChild(whoLine('İlk cevaplayan', s.first));
       c.appendChild(whoLine('Son cevaplayan', s.answeredCount ? s.last : null));
+      if (curDeep) GR2.deep.questionBlock(c, curDeep, s.i);
 
       var btns = el('div', 'qa-btns');
       var slotOk = el('div'), slotBad = el('div');

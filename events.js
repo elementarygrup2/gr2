@@ -194,6 +194,17 @@
     var b = db.batch();
     b.set(db.collection('live').doc('current'), { phase: 'idle', eid: null });
     b.update(db.collection('events').doc(L.eid), { status: 'ended', endedAt: firebase.firestore.FieldValue.serverTimestamp() });
+    // Öğrenci "Etkinlik Geçmişim" için açık özet (istatistikler öğretmen analizi açınca eklenir)
+    var ev = HOST.event, c = HOST.content;
+    if (ev && c && c.eid === L.eid) {
+      var qst = ev.qStarts || {}, asked = [];
+      c.questions.forEach(function (q, i) { if (qst[i] != null || (L.q != null && i <= L.q)) asked.push(i); });
+      b.set(db.collection('eventPublic').doc(L.eid), {
+        title: ev.title || '', numQuestions: c.questions.length, numOptions: ev.numOptions || 4, asked: asked,
+        questions: c.questions.map(function (q) { return { text: q.text, options: q.options, correct: q.correct }; }),
+        endedAt: firebase.firestore.FieldValue.serverTimestamp()
+      });
+    }
     return b.commit();
   };
 

@@ -72,6 +72,23 @@
     });
 
     function curA() { return items.filter(function (x) { return x.id === selId; })[0]; }
+
+    // ---------- Derin analiz (deepana.js) ----------
+    var curDeep = null;
+    function deepOf(res) {
+      res.rows.forEach(function (r) { r.tm = r.spent; });
+      curDeep = GR2.deep.compute(res.rows, res.qstats, curA().numQuestions);
+      return curDeep;
+    }
+    function renderDeep() {
+      view = 'deep';
+      var a = curA(); if (!a) { renderPick(); return; }
+      var res = compute(), D = deepOf(res);
+      var c = newCard();
+      c.appendChild(topBar('← Geri', renderOverview, '🧠 Derin Analiz', a.title + ' · ' + res.rows.length + ' öğrenci',
+        btn('sbtn', '↻ Yenile', function () { refresh(renderDeep); })));
+      GR2.deep.classPage(c, D, { label: 'Bu ödevde', onOpen: renderStudentDetail });
+    }
     function endMs(a) { return a.deadlineMs + a.durationMin * 60000; }
     function statusOf(a) {
       var now = GR2.now();
@@ -288,6 +305,7 @@
       var bb = el('div', 'bigbtns');
       bb.appendChild(btn('bigbtn', '👤 Öğrenci Analizi', function () { renderStudents(); }));
       bb.appendChild(btn('bigbtn', '❓ Soru Analizi', function () { renderQuestions(); }));
+      bb.appendChild(btn('bigbtn', '🧠 Derin Analiz', function () { renderDeep(); }));
       bb.appendChild(btn('bigbtn', '🗂️ Genel Tablo', function () { renderMatrix(); }));
       c.appendChild(bb);
       if (rows.length || res.absent.length) {
@@ -395,6 +413,7 @@
       nav.appendChild(idx > 0 ? btn('sbtn', '‹ ' + rows[idx - 1].ad, function () { renderStudentDetail(rows[idx - 1].uid); }) : el('span'));
       nav.appendChild(idx < rows.length - 1 ? btn('sbtn', rows[idx + 1].ad + ' ›', function () { renderStudentDetail(rows[idx + 1].uid); }) : el('span'));
       c.appendChild(nav);
+      deepOf(res); GR2.deep.studentBlock(c, curDeep, uid);
 
       d.qs.forEach(function (q, i) {
         var pick = r.ans[i], ok = r.ok[i], right = d.key[i], qs = res.qstats[i];
@@ -449,6 +468,7 @@
       var a = curA(); if (!a) { renderPick(); return; }
       var res = compute();
       var c = newCard();
+      deepOf(res);
       var wrap = A.menu('Sırala', SORTS, qSort, function (k) { qSort = k; renderQuestions(); });
       c.appendChild(topBar('← Geri', renderOverview, 'Soru Analizi',
         a.title + ' · ' + res.rows.length + ' öğrenci bitirdi', wrap));
@@ -501,6 +521,7 @@
 
       c.appendChild(whoLine('İlk cevaplayan', s.first));
       c.appendChild(whoLine('Son cevaplayan', s.answeredCount ? s.last : null));
+      if (curDeep) GR2.deep.questionBlock(c, curDeep, s.i);
 
       var btns = el('div', 'qa-btns');
       var slotOk = el('div'), slotBad = el('div');
