@@ -190,6 +190,7 @@
     stopLocks();
     destroyPanel();
     if (GR2.mailbox) GR2.mailbox.stop();
+    if (GR2.notifs) GR2.notifs.stop();
     if (GR2.photos) GR2.photos.stop();
     if (GR2.presence) GR2.presence.stop();
     if (GR2.notify) GR2.notify.stop();
@@ -267,6 +268,7 @@
     if (GR2.photos) GR2.photos.start(db);
     if (GR2.presence) GR2.presence.start(db, user.uid, isT());
     if (GR2.mailbox) GR2.mailbox.start({ db: db, user: user, isT: isT() });
+    if (GR2.notifs) GR2.notifs.start({ db: db, user: user, isT: isT() });
   }
 
   function addGroup(menu, text) { menu.appendChild(el('div', 'group-label', text)); }
@@ -275,7 +277,7 @@
     var m = $('#menu'); m.innerHTML = '';
     PANELS.filter(function (p) { return p.always; }).forEach(function (p) { m.appendChild(menuItem(p)); });
     addGroup(m, isT() ? 'Öğrenci Panelleri' : 'Paneller');
-    PANELS.filter(function (p) { return !p.teacherOnly && !p.always; }).forEach(function (p) { m.appendChild(menuItem(p)); });
+    PANELS.filter(function (p) { return !p.teacherOnly && !p.always && !(p.studentOnly && isT()); }).forEach(function (p) { m.appendChild(menuItem(p)); });
     addGroup(m, 'Öğretmen Panelleri');
     PANELS.filter(function (p) { return p.teacherOnly && !p.devOnly; }).forEach(function (p) { m.appendChild(menuItem(p)); });
     if (user && user.dev) {
@@ -298,7 +300,7 @@
     wrap.appendChild(btn);
 
     // Öğretmen: Türkçe panellerin kilidini açıp kapatabilir
-    if (isT() && !p.teacherOnly && !p.always) {
+    if (isT() && !p.teacherOnly && !p.always && !p.studentOnly) {
       var sw = el('label', 'switch');
       sw.title = 'Açık / Kilitli';
       var cb = document.createElement('input');
@@ -326,7 +328,7 @@
   var STAGE = {
     'odevlerim':    { n: 3, d: '' },
     'kisaetk':      { n: 5, d: 'Öğretmen bir etkinlik başlattığında burada görünecek. Geçmiş etkinlikler listelenmez.' },
-    'sohbet':       { n: 6, d: 'Öğretmenle ve sınıf arkadaşlarınla mesajlaşma, bildirim gönderme.' },
+    'sohbet':       { n: 6, d: 'Gönderi paylaş, soru sor, arkadaşlarını etiketle ve mesajlaş.' },
     'create-asg':   { n: 3, d: 'Ödev oluştur: soru sayısı, şıklar, toplam süre, son giriş zamanı (KKTC saati), taslak / yayınla.' },
     'asg-analysis': { n: 4, d: 'Ödevlerin öğrenci ve soru bazında analizi.' },
     'create-evt':   { n: 5, d: 'Soru başına süreli canlı kısa etkinlik oluştur (Kahoot tarzı).' },
@@ -367,7 +369,7 @@
 
   function openPanel(key) {
     if (!PANELS.some(function (x) { return x.key === key; })) return;
-    if (key === current && activePanel) { closeMenu(); return; }   // zaten açık (ör. sınav sürerken sıfırlanmasın)
+    if (key === current && activePanel) { closeMenu(); if (activePanel.home) { try { activePanel.home(); } catch (e) {} } return; }   // zaten açık (ör. sınav sürerken sıfırlanmasın)
     current = key;
     buildMenu();
     closeMenu();
@@ -380,6 +382,9 @@
     destroyPanel();
     if (p.devOnly && !(user && user.dev)) {
       return setContent(p.title, lockScreen('Kilitli', 'Bu bölüm yalnızca geliştirici hesabı içindir.'));
+    }
+    if (p.studentOnly && isT()) {
+      return setContent(p.title, lockScreen('Öğrenci bölümü', 'Öğretmenler için Raporlama, Öğretmen Panelleri altında.'));
     }
     if (!isT() && p.teacherOnly) {
       return setContent(p.title, lockScreen('Kilitli', 'Bu bölüm yalnızca öğretmenler içindir.'));

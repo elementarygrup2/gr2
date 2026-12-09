@@ -16,11 +16,13 @@ var PANELS = [
   { key: "hesabim",      title: "Hesabım",       icon: "👤", teacherOnly: false, always: true },
   { key: "odevlerim",    title: "Ödevlerim",     icon: "📚", teacherOnly: false },
   { key: "kisaetk",      title: "Kısa Etkinlik", icon: "⚡", teacherOnly: false },
-  { key: "sohbet",       title: "Sohbet",        icon: "💬", teacherOnly: false },
+  { key: "sohbet",       title: "Sosyal",        icon: "🌐", teacherOnly: false },
+  { key: "raporla",      title: "Raporlama",     icon: "🚩", teacherOnly: false, studentOnly: true },
   { key: "create-asg",   title: "Ödev Oluştur", icon: "📝", teacherOnly: true },
   { key: "asg-analysis", title: "Ödev Analizi",  icon: "📊", teacherOnly: true },
   { key: "create-evt",   title: "Kısa Etkinlik Oluştur",   icon: "🎯", teacherOnly: true },
   { key: "evt-analysis", title: "Kısa Etkinlik Analizi", icon: "📈", teacherOnly: true },
-  { key: "reports",      title: "Bildirimler",       icon: "🚩", teacherOnly: true },
-  { key: "mesaj-gecmisi", title: "Mesaj Geçmişi", icon: "🕵️", teacherOnly: true, devOnly: true }
+  { key: "reports",      title: "Raporlama",         icon: "🚩", teacherOnly: true },
+  { key: "mesaj-gecmisi", title: "Mesaj Geçmişi", icon: "🕵️", teacherOnly: true, devOnly: true },
+  { key: "giris-gecmisi", title: "Giriş Geçmişi", icon: "🕘", teacherOnly: true, devOnly: true }
 ];

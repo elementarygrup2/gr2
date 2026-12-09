@@ -248,20 +248,108 @@ service cloud.firestore {
       allow read, delete: if isDev();
     }
 
-    // Report: öğrenci gönderir (sadece oluşturabilir), sadece öğretmen okur / okundu yapar / siler
+    // Raporlama: öğrenci gönderir (kişi ya da gönderi hakkında). Öğretmen okur, durum verir, cevap yazar, siler.
+    // Öğrenci sadece kendi raporlarını okuyabilir (durum + öğretmen cevabı için).
     match /reports/{rid} {
-      allow read, delete: if isTeacher();
+      allow read: if isTeacher() || (signedIn() && resource.data.from == request.auth.uid);
+      allow delete: if isTeacher();
       allow update: if isTeacher()
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read']);
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read', 'status', 'reply', 'replyAt', 'replyBy'])
+        && request.resource.data.get('status', 'yeni') in ['yeni', 'inceleniyor', 'cozuldu', 'gecersiz']
+        && request.resource.data.get('reply', '') is string
+        && request.resource.data.get('reply', '').size() <= 600;
       allow create: if isStudent() && !chatLocked()
-        && request.resource.data.keys().hasOnly(['from', 'target', 'text', 'at'])
+        && request.resource.data.keys().hasOnly(['from', 'target', 'text', 'at', 'kind', 'ref', 'status'])
         && request.resource.data.from == request.auth.uid
         && request.resource.data.target is string
         && request.resource.data.target != request.auth.uid
         && request.resource.data.text is string
         && request.resource.data.text.size() >= 1
         && request.resource.data.text.size() <= 1000
+        && request.resource.data.get('kind', 'kisi') in ['kisi', 'gonderi']
+        && request.resource.data.get('status', 'yeni') == 'yeni'
+        && request.resource.data.get('ref', '') is string
         && request.resource.data.at == request.time;
+    }
+
+    // ---------------- Sosyal: gönderiler, yanıtlar, bildirimler ----------------
+    function okTags(d) {
+      return d.get('tg', {}) is map && d.get('tg', {}).size() <= 5;
+    }
+    function okImg(d) {
+      return !('img' in d)
+        || (d.img is string && d.img.size() <= 230000 && d.img.matches('data:image/jpeg;base64,.*'));
+    }
+    match /posts/{pid} {
+      allow read: if signedIn();
+      allow create: if signedIn() && (isTeacher() || !chatLocked())
+        && request.resource.data.keys().hasOnly(['from', 'text', 'kind', 'tg', 'img', 'at', 'rc', 'likes'])
+        && request.resource.data.from == request.auth.uid
+        && request.resource.data.at == request.time
+        && request.resource.data.kind in ['post', 'question']
+        && request.resource.data.text is string
+        && request.resource.data.text.size() <= 1000
+        && (request.resource.data.text.size() >= 1 || 'img' in request.resource.data)
+        && okImg(request.resource.data)
+        && okTags(request.resource.data)
+        && request.resource.data.rc == 0
+        && request.resource.data.likes.size() == 0;
+      allow update: if signedIn() && (
+        // yazan silebilir; öğretmen silebilir ve sabitleyebilir
+        (resource.data.from == request.auth.uid
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['deleted'])
+          && request.resource.data.deleted == true)
+        || (isTeacher()
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['deleted', 'pinned']))
+        // beğeni: herkes sadece kendi anahtarını koyar / kaldırır
+        || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likes'])
+          && request.resource.data.likes.diff(resource.data.likes).affectedKeys().hasOnly([request.auth.uid])
+          && (!(request.auth.uid in request.resource.data.likes) || request.resource.data.likes[request.auth.uid] == true))
+        // cevap sayısı: yalnızca +1
+        || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['rc'])
+          && request.resource.data.rc == resource.data.rc + 1)
+        // soru sahibi "en iyi cevap"ı işaretler
+        || (resource.data.from == request.auth.uid
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['answered'])
+          && request.resource.data.answered is string)
+      );
+      allow delete: if isDev();
+    }
+    match /replies/{rid} {
+      allow read: if signedIn();
+      allow create: if signedIn() && (isTeacher() || !chatLocked())
+        && request.resource.data.keys().hasOnly(['pid', 'from', 'text', 'tg', 'at'])
+        && request.resource.data.from == request.auth.uid
+        && request.resource.data.at == request.time
+        && request.resource.data.pid is string
+        && request.resource.data.text is string
+        && request.resource.data.text.size() >= 1
+        && request.resource.data.text.size() <= 600
+        && okTags(request.resource.data);
+      allow update: if signedIn()
+        && (resource.data.from == request.auth.uid || isTeacher())
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['deleted'])
+        && request.resource.data.deleted == true;
+      allow delete: if isDev();
+    }
+    // Bildirim kutusu (sağ üst 🔔): herkes başkasına bildirim bırakabilir, sadece alıcı okur / okundu yapar / siler
+    match /notifs/{nid} {
+      allow read: if signedIn() && resource.data.to == request.auth.uid;
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['to', 'from', 'kind', 'ref', 'text', 'at', 'read'])
+        && request.resource.data.from == request.auth.uid
+        && request.resource.data.to is string
+        && request.resource.data.to != request.auth.uid
+        && request.resource.data.kind in ['etiket', 'yanit', 'cevap-geldi', 'cevap', 'rapor']
+        && request.resource.data.ref is string
+        && request.resource.data.text is string
+        && request.resource.data.text.size() <= 140
+        && request.resource.data.read == false
+        && request.resource.data.at == request.time;
+      allow update: if signedIn() && resource.data.to == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read'])
+        && request.resource.data.read == true;
+      allow delete: if signedIn() && resource.data.to == request.auth.uid;
     }
 
     // Profil fotoğrafları: herkes okur; herkes sadece kendi fotoğrafını koyar / kaldırır (küçük JPEG).
@@ -273,6 +361,11 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(['t'])
         && request.resource.data.t == request.time;
       allow delete: if isDev();
+      // Geliştirici: eski giriş tarihlerini (Firebase Authentication listesinden) içeri aktarır
+      allow create, update: if isDev()
+        && request.resource.data.keys().hasOnly(['t', 'imp'])
+        && request.resource.data.t is timestamp
+        && request.resource.data.t <= request.time;
     }
 
     match /photos/{uid} {

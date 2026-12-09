@@ -21,7 +21,7 @@
   function initial(name) { return (name || '?').replace(/^[^A-Za-zÇĞİÖŞÜçğıöşü0-9]+/, '').charAt(0).toLocaleUpperCase('tr') || '?'; }
   function pairId(a, b) { return a < b ? a + '_' + b : b + '_' + a; }
 
-  GR2.panels['sohbet'] = function (host, ctx) {
+  GR2.chatPanel = function (host, ctx) {
     var db = ctx.db, me = ctx.user.uid, isT = ctx.isT;
     var alive = true, view = 'list', dir = [], dirErr = '', dirLoaded = false;
     var search = '', msgUnsub = null, nUnsub = null, cur = null, msgs = [], listBox = null;
@@ -108,75 +108,9 @@
         r.appendChild(cnb);
         if (c.staff) r.appendChild(el('span', 'ctag', c.staff));
         if (N.unread(c.key)) r.appendChild(el('span', 'udot', ''));
-        r.addEventListener('click', function () { c.teacher ? renderChoice(c) : openChat(c); });
+        r.addEventListener('click', function () { openChat(c); });
         listBox.appendChild(r);
       });
-    }
-
-    // ---------- Pembe Hoca: sohbet isteği / report ----------
-    function renderChoice(c) {
-      view = 'choice';
-      host.innerHTML = '';
-      var card = el('div', 'card');
-      var top = el('div', 'card-top');
-      top.appendChild(btn('sbtn', '← Geri', renderList));
-      var t = el('div', 'card-top-t'); t.appendChild(el('h2', 'neon-italic y', c.name)); top.appendChild(t);
-      card.appendChild(top);
-      card.appendChild(el('p', 'desc', 'Ne yapmak istiyorsun?'));
-      var bb = el('div', 'bigbtns');
-      bb.appendChild(btn('bigbtn', '💬 Sohbet isteği', function () { openChat(c); }));
-      bb.appendChild(btn('bigbtn', '🚩 Bildirim', function () { renderReport(c); }));
-      card.appendChild(bb);
-      card.appendChild(el('p', 'hint', 'Bildirim, bir sınıf arkadaşını öğretmene bildirmek içindir. Sadece öğretmenler görür.'));
-      host.appendChild(card);
-    }
-
-    function renderReport(c0) {
-      view = 'report';
-      host.innerHTML = '';
-      var card = el('div', 'card');
-      var top = el('div', 'card-top');
-      top.appendChild(btn('sbtn', '← Geri', function () { renderChoice(c0); }));
-      var t = el('div', 'card-top-t'); t.appendChild(el('h2', 'neon-italic r', 'Bildirim')); top.appendChild(t);
-      card.appendChild(top);
-      card.appendChild(el('div', 'notice warn', 'Bildirimin sadece Pembe Hoca\'ya iletilir. Lütfen yalnızca gerçek bir sorun için kullan.'));
-
-      var f1 = el('div', 'field');
-      f1.appendChild(el('label', '', 'Kimi bildiriyorsun?'));
-      var sel = document.createElement('select'); sel.id = 'rpSel';
-      var o0 = document.createElement('option'); o0.value = ''; o0.textContent = dir.length > 1 ? 'Bir öğrenci seç…' : 'Sınıf listesi henüz hazır değil'; sel.appendChild(o0);
-      dir.forEach(function (d) {
-        if (d.uid === me || d.staff) return;
-        var o = document.createElement('option'); o.value = d.uid; o.textContent = d.ad; sel.appendChild(o);
-      });
-      f1.appendChild(sel);
-      card.appendChild(f1);
-
-      var f2 = el('div', 'field');
-      f2.appendChild(el('label', '', 'Ne oldu?'));
-      var ta = document.createElement('textarea'); ta.className = 'ta'; ta.rows = 6; ta.maxLength = MAXLEN;
-      ta.placeholder = 'Yaşadığın sorunu serbestçe yaz…';
-      f2.appendChild(ta);
-      card.appendChild(f2);
-
-      var err = el('p', 'err'); err.setAttribute('role', 'alert'); card.appendChild(err);
-      var send = btn('btn', 'Bildirimi gönder', function () {
-        var target = sel.value, text = ta.value.trim();
-        if (!target) return err.textContent = 'Lütfen bir öğrenci seç.';
-        if (!text) return err.textContent = 'Lütfen yaşadığın sorunu yaz.';
-        GR2.confirm({ title: 'Bildirim gönderilsin mi?', text: 'Bildirimin sadece Pembe Hoca\'ya iletilecek.', ok: 'Gönder', cancel: 'Vazgeç' }).then(function (y) {
-          if (!y) return;
-          send.disabled = true;
-          db.collection('reports').add({ from: me, target: target, text: text, at: firebase.firestore.FieldValue.serverTimestamp() })
-            .then(function () { ctx.toast('Bildirimin Pembe Hoca\'ya iletildi.'); if (alive) renderList(); })
-            .catch(function (e) {
-              send.disabled = false;
-              err.textContent = isPerm(e) ? 'Gönderilemedi. Sohbet şu anda kilitli olabilir.' : 'Gönderilemedi. İnternetini kontrol edip tekrar dene.';
-            });
-        });
-      });
-      card.appendChild(send);
-      host.appendChild(card);
     }
 
     // ---------- Sohbet ekranı ----------
@@ -409,6 +343,6 @@
 
     var pc = GR2.pendingChat; GR2.pendingChat = null;
     if (pc) openChat({ key: pc.key, name: pc.name, teacher: !!pc.teacher, seenKey: pc.key }); else renderList();
-    return { destroy: destroy };
+    return { destroy: destroy, home: function () { if (view !== 'list') renderList(); } };
   };
 })();
