@@ -272,6 +272,24 @@ service cloud.firestore {
         && request.resource.data.at == request.time;
     }
 
+    // Eleştiri kutusu: öğrenci yazar; öğretmenler okur ve cevaplar (arayüzde isim sadece geliştiriciye görünür)
+    match /feedback/{fid} {
+      allow read: if isTeacher() || (signedIn() && resource.data.from == request.auth.uid);
+      allow delete: if isTeacher();
+      allow update: if isTeacher()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read', 'reply', 'replyAt'])
+        && request.resource.data.get('reply', '') is string
+        && request.resource.data.get('reply', '').size() <= 600;
+      allow create: if isStudent() && !chatLocked()
+        && request.resource.data.keys().hasOnly(['from', 'text', 'at', 'read'])
+        && request.resource.data.from == request.auth.uid
+        && request.resource.data.text is string
+        && request.resource.data.text.size() >= 1
+        && request.resource.data.text.size() <= 1000
+        && request.resource.data.read == false
+        && request.resource.data.at == request.time;
+    }
+
     // ---------------- Sosyal: gönderiler, yanıtlar, bildirimler ----------------
     function okTags(d) {
       return d.get('tg', {}) is map && d.get('tg', {}).size() <= 5;
@@ -340,7 +358,7 @@ service cloud.firestore {
         && request.resource.data.from == request.auth.uid
         && request.resource.data.to is string
         && request.resource.data.to != request.auth.uid
-        && request.resource.data.kind in ['etiket', 'yanit', 'cevap-geldi', 'cevap', 'rapor']
+        && request.resource.data.kind in ['etiket', 'yanit', 'cevap-geldi', 'cevap', 'rapor', 'elestiri']
         && request.resource.data.ref is string
         && request.resource.data.text is string
         && request.resource.data.text.size() <= 140

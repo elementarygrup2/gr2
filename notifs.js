@@ -18,7 +18,8 @@
     'yanit': 'gönderine yanıt verdi',
     'cevap-geldi': 'sorunu cevapladı',
     'cevap': 'cevabını en iyi cevap seçti',
-    'rapor': 'raporuna cevap verdi'
+    'rapor': 'raporuna cevap verdi',
+    'elestiri': 'eleştirine cevap verdi'
   };
 
   // Başkasına bildirim bırak (hata olursa sessizce geç; asıl işlem bozulmasın)
@@ -71,6 +72,7 @@
     var ctx = B.ctx; if (!ctx) return;
     if (!n.read) ctx.db.collection('notifs').doc(n.id).update({ read: true }).catch(function () {});
     $('bellPanel').hidden = true;
+    if (n.kind === 'elestiri') { GR2.goPanel('elestiri'); return; }
     if (n.kind === 'rapor') { GR2.goPanel(ctx.isT ? 'reports' : 'raporla'); return; }
     if (n.ref) GR2.pendingPost = n.ref;
     GR2.goPanel('sohbet');
