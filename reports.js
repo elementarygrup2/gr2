@@ -117,7 +117,7 @@
       acts.appendChild(btn('sbtn', 'Vazgeç', function () { ov.remove(); }));
       var ok = btn('sbtn pri', 'Kaydet', function () {
         ok.disabled = true;
-        var o = { status: st, read: true, replyBy: ctx.user.uid }, txt = ta.value.trim();
+        var o = { status: st, read: true, replyBy: ctx.user.uid, replyRl: ctx.user.dev ? 'd' : 't' }, txt = ta.value.trim();
         o.reply = txt; if (txt) o.replyAt = firebase.firestore.FieldValue.serverTimestamp();
         db.collection('reports').doc(r.id).update(o).then(function () {
           if (GR2.notifs && (txt || st !== (r.status || 'yeni'))) GR2.notifs.send(db, ctx.user.uid, r.from, 'rapor', r.id, txt || 'Durum: ' + (GR2.reportStatus[st] || [st])[0]);

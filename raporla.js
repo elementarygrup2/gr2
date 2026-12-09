@@ -91,7 +91,7 @@
         c.appendChild(h);
         c.appendChild(el('div', 'rep-who', (r.kind === 'gonderi' ? 'Gönderi · ' : '') + 'Hakkında: ' + nm(r.target)));
         c.appendChild(el('div', 'rep-text', r.text));
-        if (r.reply) { var rr = el('div', 'rep-reply'); rr.appendChild(el('b', '', 'Öğretmen cevabı: ')); rr.appendChild(document.createTextNode(r.reply)); c.appendChild(rr); }
+        if (r.reply) { var rr = el('div', 'rep-reply'); rr.appendChild(el('b', '', (r.replyRl === 'd' ? 'Geliştirici' : 'Öğretmen') + ' cevabı: ')); rr.appendChild(document.createTextNode(r.reply)); c.appendChild(rr); }
         mineBox.appendChild(c);
       });
     }

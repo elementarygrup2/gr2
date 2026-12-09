@@ -11,7 +11,7 @@
 
   function tsMs(t) { if (t == null) return null; if (typeof t === 'number') return t; return t.toMillis ? t.toMillis() : null; }
   function $(id) { return document.getElementById(id); }
-  function nameOf(u) { return B.dir[u] ? B.dir[u].ad : 'Birisi'; }
+  function nameOf(u) { return B.dir[u] ? B.dir[u].ad : (B.ready ? 'Geliştirici' : '…'); }
 
   var TXT = {
     'etiket': 'seni etiketledi',
@@ -45,7 +45,7 @@
     panel.onclick = function (e) { e.stopPropagation(); };
     B.docClick = function (e) { if (!panel.hidden && !panel.contains(e.target) && e.target !== btn) panel.hidden = true; };
     document.addEventListener('click', B.docClick);
-    GR2.notify.loadDirectory(db).then(function (a) { a.forEach(function (d) { B.dir[d.uid] = d; }); render(); }).catch(function () {});
+    GR2.notify.loadDirectory(db).then(function (a) { a.forEach(function (d) { B.dir[d.uid] = d; }); B.ready = true; render(); }).catch(function () {});
     B.stop1 = db.collection('notifs').where('to', '==', me).onSnapshot(function (qs) {
       var a = [], old = [], lim = GR2.now() - 14 * 86400000;
       qs.forEach(function (d) {
@@ -61,7 +61,7 @@
 
   B.stop = function () {
     if (B.stop1) { try { B.stop1(); } catch (e) {} B.stop1 = null; }
-    B.items = []; B.ctx = null; B.dir = {};
+    B.items = []; B.ctx = null; B.dir = {}; B.ready = false;
     if (B.docClick) { document.removeEventListener('click', B.docClick); B.docClick = null; }
     var b = $('bellBtn'), p = $('bellPanel');
     if (b) { b.hidden = true; b.onclick = null; var d = b.querySelector('.udot'); if (d) d.remove(); }

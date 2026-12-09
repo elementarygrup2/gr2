@@ -254,7 +254,8 @@ service cloud.firestore {
       allow read: if isTeacher() || (signedIn() && resource.data.from == request.auth.uid);
       allow delete: if isTeacher();
       allow update: if isTeacher()
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read', 'status', 'reply', 'replyAt', 'replyBy'])
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read', 'status', 'reply', 'replyAt', 'replyBy', 'replyRl'])
+        && request.resource.data.get('replyRl', 't') in ['t', 'd']
         && request.resource.data.get('status', 'yeni') in ['yeni', 'inceleniyor', 'cozuldu', 'gecersiz']
         && request.resource.data.get('reply', '') is string
         && request.resource.data.get('reply', '').size() <= 600;
@@ -277,7 +278,8 @@ service cloud.firestore {
       allow read: if isTeacher() || (signedIn() && resource.data.from == request.auth.uid);
       allow delete: if isTeacher();
       allow update: if isTeacher()
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read', 'reply', 'replyAt'])
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read', 'reply', 'replyAt', 'replyRl'])
+        && request.resource.data.get('replyRl', 't') in ['t', 'd']
         && request.resource.data.get('reply', '') is string
         && request.resource.data.get('reply', '').size() <= 600;
       allow create: if isStudent() && !chatLocked()
@@ -301,7 +303,8 @@ service cloud.firestore {
     match /posts/{pid} {
       allow read: if signedIn();
       allow create: if signedIn() && (isTeacher() || !chatLocked())
-        && request.resource.data.keys().hasOnly(['from', 'text', 'kind', 'tg', 'img', 'at', 'rc', 'likes'])
+        && request.resource.data.keys().hasOnly(['from', 'text', 'kind', 'tg', 'img', 'at', 'rc', 'likes', 'an', 'rl'])
+        && (!('rl' in request.resource.data) || (request.resource.data.rl == 'd' && isDev() && request.resource.data.an is string && request.resource.data.an.size() <= 40))
         && request.resource.data.from == request.auth.uid
         && request.resource.data.at == request.time
         && request.resource.data.kind in ['post', 'question']
@@ -336,7 +339,8 @@ service cloud.firestore {
     match /replies/{rid} {
       allow read: if signedIn();
       allow create: if signedIn() && (isTeacher() || !chatLocked())
-        && request.resource.data.keys().hasOnly(['pid', 'from', 'text', 'tg', 'at'])
+        && request.resource.data.keys().hasOnly(['pid', 'from', 'text', 'tg', 'at', 'an', 'rl'])
+        && (!('rl' in request.resource.data) || (request.resource.data.rl == 'd' && isDev() && request.resource.data.an is string && request.resource.data.an.size() <= 40))
         && request.resource.data.from == request.auth.uid
         && request.resource.data.at == request.time
         && request.resource.data.pid is string

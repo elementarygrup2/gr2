@@ -41,7 +41,7 @@
       if (!items.length) { box.appendChild(el('div', 'empty', 'Henüz bir şey göndermedin.')); return; }
       items.forEach(function (x) {
         var c = el('div', 'rep'); c.appendChild(el('div', 'mut', GR2.fmtKktc(x.ms))); c.appendChild(el('div', 'rep-text', x.text));
-        if (x.reply) { var rr = el('div', 'rep-reply'); rr.appendChild(el('b', '', 'Pembe Hoca: ')); rr.appendChild(document.createTextNode(x.reply)); c.appendChild(rr); }
+        if (x.reply) { var rr = el('div', 'rep-reply'); rr.appendChild(el('b', '', (x.replyRl === 'd' ? 'Geliştirici' : 'Pembe Hoca') + ': ')); rr.appendChild(document.createTextNode(x.reply)); c.appendChild(rr); }
         box.appendChild(c);
       });
     }
@@ -89,7 +89,7 @@
       var ok = btn('sbtn pri', 'Gönder', function () {
         var t = ta.value.trim(); if (!t) { er.textContent = 'Cevap boş olamaz.'; return; }
         ok.disabled = true;
-        db.collection('feedback').doc(x.id).update({ reply: t, replyAt: firebase.firestore.FieldValue.serverTimestamp(), read: true }).then(function () {
+        db.collection('feedback').doc(x.id).update({ reply: t, replyAt: firebase.firestore.FieldValue.serverTimestamp(), read: true, replyRl: ctx.user.dev ? 'd' : 't' }).then(function () {
           if (GR2.notifs) GR2.notifs.send(db, ctx.user.uid, x.from, 'elestiri', x.id, t); ov.remove(); ctx.toast('Cevap gönderildi.');
         }).catch(function () { ok.disabled = false; er.textContent = 'Gönderilemedi.'; });
       });

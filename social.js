@@ -109,11 +109,12 @@
       [feedUnsub, postUnsub, repUnsub].forEach(function (u) { if (u) { try { u(); } catch (e) {} } });
     }
     function closeMenu() { if (menuEl) { menuEl.remove(); menuEl = null; document.removeEventListener('click', closeMenu); } }
-    function nameOf(uid) { return uid === me ? (ctx.user.ad || 'Ben') : (dmap[uid] ? dmap[uid].ad : (loadedDir ? 'Öğretmen' : '…')); }
-    function staffOf(uid) {
+    function nameOf(uid, it) { if (it && it.rl === 'd') return it.an || 'Geliştirici'; return uid === me ? (ctx.user.ad || 'Ben') : (dmap[uid] ? dmap[uid].ad : (loadedDir ? 'Kullanıcı' : '…')); }
+    function staffOf(uid, it) {
+      if (it && it.rl === 'd') return 'Geliştirici';
       if (uid === me) return ctx.user.role === 'teacher' ? (ctx.user.dev ? 'Geliştirici' : 'Öğretmen') : 'Öğrenci';
       if (dmap[uid]) return dmap[uid].staff || 'Öğrenci';
-      return loadedDir ? 'Öğretmen' : '';
+      return '';
     }
     function canDel(x) { return isT || x.from === me; }
 
@@ -200,6 +201,7 @@
         msg.textContent = ''; send.disabled = true;
         var tg = tag.get();
         var data = { from: me, text: text, kind: kind, tg: tg, at: SV(), rc: 0, likes: {} };
+        if (ctx.user.dev) { data.rl = 'd'; data.an = (ctx.user.ad || 'Geliştirici').slice(0, 40); }
         if (draftImg) data.img = draftImg;
         db.collection('posts').add(data).then(function (ref) {
           Object.keys(tg).forEach(function (u) { if (u !== me && GR2.notifs) GR2.notifs.send(db, me, u, 'etiket', ref.id, text); });
@@ -233,10 +235,10 @@
     function postCard(p, full) {
       var c = el('article', 'post' + (p.pinned ? ' pinned' : '') + (full ? ' full' : ''));
       var top = el('div', 'post-top');
-      top.appendChild(GR2.avatar(p.from, nameOf(p.from), 's32 zoom'));
+      top.appendChild(GR2.avatar(p.from, nameOf(p.from, p), 's32 zoom'));
       var who = el('div', 'post-who');
-      var nl = el('div', 'post-name'); nl.appendChild(el('b', '', nameOf(p.from)));
-      if (staffOf(p.from)) nl.appendChild(el('span', 'ctag', staffOf(p.from)));
+      var nl = el('div', 'post-name'); nl.appendChild(el('b', '', nameOf(p.from, p)));
+      if (staffOf(p.from, p)) nl.appendChild(el('span', 'ctag', staffOf(p.from, p)));
       who.appendChild(nl);
       var sub = el('div', 'mut post-sub', GR2.relTime(p.ms));
       who.appendChild(sub);
@@ -358,10 +360,10 @@
       replies.forEach(function (r) {
         var rc = el('div', 'reply' + (p.answered === r.id ? ' best' : ''));
         var rt = el('div', 'post-top');
-        rt.appendChild(GR2.avatar(r.from, nameOf(r.from), 's32 zoom'));
+        rt.appendChild(GR2.avatar(r.from, nameOf(r.from, r), 's32 zoom'));
         var w = el('div', 'post-who');
-        var nl = el('div', 'post-name'); nl.appendChild(el('b', '', nameOf(r.from)));
-        if (staffOf(r.from)) nl.appendChild(el('span', 'ctag', staffOf(r.from)));
+        var nl = el('div', 'post-name'); nl.appendChild(el('b', '', nameOf(r.from, r)));
+        if (staffOf(r.from, r)) nl.appendChild(el('span', 'ctag', staffOf(r.from, r)));
         w.appendChild(nl); w.appendChild(el('div', 'mut post-sub', GR2.relTime(r.ms)));
         rt.appendChild(w);
         if (p.answered === r.id) rt.appendChild(el('span', 'bdg st-open', '✓ En iyi cevap'));
@@ -395,7 +397,9 @@
         msg.textContent = ''; send.disabled = true;
         var tg = tag.get(), b = db.batch();
         var rref = db.collection('replies').doc();
-        b.set(rref, { pid: p.id, from: me, text: text, tg: tg, at: SV() });
+        var rd = { pid: p.id, from: me, text: text, tg: tg, at: SV() };
+        if (ctx.user.dev) { rd.rl = 'd'; rd.an = (ctx.user.ad || 'Geliştirici').slice(0, 40); }
+        b.set(rref, rd);
         b.update(db.collection('posts').doc(p.id), { rc: firebase.firestore.FieldValue.increment(1) });
         b.commit().then(function () {
           var told = {};
