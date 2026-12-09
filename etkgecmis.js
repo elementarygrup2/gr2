@@ -11,7 +11,8 @@
   function btn(cls, text, fn) { var b = el('button', cls, text); b.type = 'button'; if (fn) b.addEventListener('click', fn); return b; }
   function isPerm(e) { return e && (e.code === 'permission-denied' || /permission/i.test(e.message || '')); }
 
-  GR2.panels['etk-gecmis'] = function (host, ctx) {
+  // Öğrenci "Kısa Etkinlik" sayfasında, etkinlik yokken altta gösterilir (ayrı panel yok)
+  GR2.etkHistory = function (host, ctx) {
     var db = ctx.db, me = ctx.user.uid, alive = true, list = [], err = '', loaded = false;
     function destroy() { alive = false; }
 
@@ -42,9 +43,10 @@
     }
 
     function renderList() {
+      if (!alive) return;
       host.innerHTML = '';
       var c = el('div', 'card');
-      c.appendChild(el('h2', 'neon-italic y', 'Kısa Etkinlik Geçmişim'));
+      c.appendChild(el('h2', 'neon-italic y', 'Geçmiş Etkinliklerim'));
       c.appendChild(el('p', 'desc', 'Katıldığın kısa etkinlikler. Birine dokununca sorularını ve işaretlediğin şıkları görürsün.'));
       if (err) c.appendChild(el('p', 'err', err));
       if (!loaded) c.appendChild(el('div', 'empty', 'Yükleniyor…'));

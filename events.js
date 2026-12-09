@@ -706,7 +706,8 @@
     var fetched = {};          // 'eid_q' -> true
     var viewKey = '', refs = {};
 
-    function destroy() { alive = false; if (unsub) { try { unsub(); } catch (e) {} } unsub = null; clearInterval(timer); }
+    var hist = null;
+    function destroy() { alive = false; if (hist) { hist.destroy(); hist = null; } if (unsub) { try { unsub(); } catch (e) {} } unsub = null; clearInterval(timer); }
 
     if (ctx.isT) {
       var c = el('div', 'card');
@@ -779,6 +780,7 @@
 
     function build(key) {
       var k = key.split(':')[0];
+      if (hist) { hist.destroy(); hist = null; }
       if (L.eid && L.q >= 0 && (k === 'q' || k === 'wait' || k === 'reveal' || k === 'cd' || k === 'board')) fetchMine();
       if (k === 'load') host.appendChild(el('div', 'empty', 'Yükleniyor…'));
       else if (k === 'err') host.appendChild(msgCard('📡', 'Bağlantı sorunu', listErr));
@@ -787,6 +789,8 @@
         c.appendChild(el('h2', 'neon-italic y', 'Kısa Etkinlik'));
         c.appendChild(el('div', 'empty', 'Şu anda aktif bir etkinlik yok.'));
         host.appendChild(c);
+        var hbox = el('div', 'hist-box'); host.appendChild(hbox);
+        hist = GR2.etkHistory(hbox, ctx);
       } else if (k === 'lobby') {
         host.appendChild(msgCard('🎮', L.title || 'Etkinlik', 'Etkinlik başlamak üzere. Hazır ol, bu sayfadan ayrılma.'));
       } else if (k === 'cd') {

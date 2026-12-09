@@ -278,8 +278,10 @@
     PANELS.filter(function (p) { return p.always; }).forEach(function (p) { m.appendChild(menuItem(p)); });
     addGroup(m, isT() ? 'Öğrenci Panelleri' : 'Paneller');
     PANELS.filter(function (p) { return !p.teacherOnly && !p.always && !(p.studentOnly && isT()); }).forEach(function (p) { m.appendChild(menuItem(p)); });
-    addGroup(m, 'Öğretmen Panelleri');
-    PANELS.filter(function (p) { return p.teacherOnly && !p.devOnly; }).forEach(function (p) { m.appendChild(menuItem(p)); });
+    if (isT()) {
+      addGroup(m, 'Öğretmen Panelleri');
+      PANELS.filter(function (p) { return p.teacherOnly && !p.devOnly; }).forEach(function (p) { m.appendChild(menuItem(p)); });
+    }
     if (user && user.dev) {
       addGroup(m, 'Geliştirici');
       PANELS.filter(function (p) { return p.devOnly; }).forEach(function (p) { m.appendChild(menuItem(p)); });
