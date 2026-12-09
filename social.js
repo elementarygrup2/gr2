@@ -99,7 +99,7 @@
   // ---------- Gönderiler ----------
   GR2.postsPanel = function (host, ctx) {
     var db = ctx.db, me = ctx.user.uid, isT = ctx.isT, alive = true;
-    var dir = [], dmap = {}, posts = [], loaded = false, err = '', view = 'feed', openId = null;
+    var loadedDir = false, dir = [], dmap = {}, posts = [], loaded = false, err = '', view = 'feed', openId = null;
     var replies = [], rLoaded = false, feedUnsub = null, postUnsub = null, repUnsub = null, menuEl = null;
     var kind = 'post', draftImg = null, filter = 'all';
     var SV = function () { return firebase.firestore.FieldValue.serverTimestamp(); };
@@ -109,11 +109,15 @@
       [feedUnsub, postUnsub, repUnsub].forEach(function (u) { if (u) { try { u(); } catch (e) {} } });
     }
     function closeMenu() { if (menuEl) { menuEl.remove(); menuEl = null; document.removeEventListener('click', closeMenu); } }
-    function nameOf(uid) { return uid === me ? (ctx.user.ad || 'Ben') : (dmap[uid] ? dmap[uid].ad : 'Kullanıcı'); }
-    function staffOf(uid) { return dmap[uid] ? dmap[uid].staff : (uid === me && ctx.user.role === 'teacher' ? 'Öğretmen' : ''); }
+    function nameOf(uid) { return uid === me ? (ctx.user.ad || 'Ben') : (dmap[uid] ? dmap[uid].ad : (loadedDir ? 'Öğretmen' : '…')); }
+    function staffOf(uid) {
+      if (uid === me) return ctx.user.role === 'teacher' ? (ctx.user.dev ? 'Geliştirici' : 'Öğretmen') : 'Öğrenci';
+      if (dmap[uid]) return dmap[uid].staff || 'Öğrenci';
+      return loadedDir ? 'Öğretmen' : '';
+    }
     function canDel(x) { return isT || x.from === me; }
 
-    N.loadDirectory(db).then(function (a) { dir = a; a.forEach(function (d) { dmap[d.uid] = d; }); if (alive) rerender(); }).catch(function () {});
+    N.loadDirectory(db).then(function (a) { dir = a; a.forEach(function (d) { dmap[d.uid] = d; }); loadedDir = true; if (alive) rerender(); }).catch(function () {});
 
     feedUnsub = db.collection('posts').orderBy('at', 'desc').limit(60).onSnapshot(function (qs) {
       var a = [];
@@ -262,7 +266,8 @@
 
     function openProfile(t) {
       if (t.uid === me) return;
-      GR2.pendingChat = { key: t.uid, name: t.ad, staff: staffOf(t.uid), teacher: staffOf(t.uid) === 'Öğretmen', seenKey: t.uid };
+      var sf = staffOf(t.uid); if (sf === 'Öğrenci') sf = '';
+      GR2.pendingChat = { key: t.uid, name: t.ad, staff: sf, teacher: sf === 'Öğretmen', seenKey: t.uid };
       GR2.goPanel('sohbet');
     }
 
