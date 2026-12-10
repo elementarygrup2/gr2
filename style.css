@@ -763,3 +763,19 @@ button,.btn,.sbtn,.fchip,.crow,.mp-item{touch-action:manipulation}
 .soc-hint b{font-size:1.1rem;animation:socBob 1s ease-in-out infinite}
 @keyframes socHint{0%{opacity:0;transform:translateY(10px)}6%{opacity:1;transform:none}90%{opacity:1}100%{opacity:0}}
 @keyframes socBob{50%{transform:translateY(4px)}}
+/* --- Öğrenci kişisel analizi --- */
+.ma-row{display:flex;align-items:center;gap:10px;margin:8px 0}
+.ma-row .ma-l{flex:none;width:9.5em;font-size:.85rem}
+.ma-row .pbar{flex:1}
+.ma-row .ma-v{flex:none;font-weight:800;min-width:3em;text-align:right}
+.ma-chips{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 12px}
+.ma-chip{font:inherit;font-size:.82rem;font-weight:700;padding:6px 12px;border-radius:999px;cursor:pointer;color:var(--txt);background:var(--panel);border:1px solid var(--line)}
+.ma-chip.on{border-color:var(--y);color:var(--y);background:rgba(255,225,77,.08)}
+.ma-diff{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:4px 0 6px;font-size:.82rem}
+.ma-opts{display:grid;gap:6px;margin-top:8px}
+.ma-opt{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:12px;background:rgba(255,255,255,.04);border:1px solid var(--line)}
+.ma-opt.pick{border-color:var(--r)}
+.ma-opt.right{border-color:#35d07f}
+.ma-mid{flex:1;min-width:0;display:grid;gap:5px}
+.ma-side{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:3px}
+.ma-pc{font-size:.78rem;font-weight:800;opacity:.85}

@@ -955,6 +955,7 @@
           db.collection('assignmentPublic').doc(a.id).get().then(function (s) { return s.exists ? s.data() : null; }).catch(function () { return null; })
         ]).then(function (r) {
           var qs = r[0], key = r[1].exists ? (r[1].data().correct || []) : [], pub = r[2];
+          function draw() {
           view = 'result';
           window.scrollTo(0, 0);
           host.innerHTML = '';
@@ -1005,8 +1006,22 @@
             var pr = Math.round((below + Math.max(0, same - 1) / 2) / Math.max(1, pub.nPart - 1) * 100);
             card.appendChild(GR2.ana.statGrid([['%' + Math.min(100, pr), 'Katılanların bu kadarından iyisin'], [String(pub.nPart), 'Katılan öğrenci']]));
           }
+          // Kişisel analiz (sadece kendi sonucu + sınıfın toplu özeti)
+          var spent = normArr(t.spentSec, a.numQuestions, 0);
+          var dq = qs.map(function (q, i) {
+            return {
+              i: i, text: q.text, options: q.options, correct: key[i], pick: answers[i],
+              rate: pub && pub.rates && typeof pub.rates[i] === 'number' ? pub.rates[i] : -1,
+              opt: pub && pub.opt && pub.opt[i] && pub.opt[i].length ? pub.opt[i] : null,
+              avgSec: pub && pub.avgSec && typeof pub.avgSec[i] === 'number' ? pub.avgSec[i] : -1,
+              mySec: answers[i] >= 0 && spent[i] > 0 ? spent[i] : -1
+            };
+          });
+          if (GR2.myAna) card.insertBefore(GR2.myAna.buttons(host, { title: a.title, qs: dq, nPart: pub ? pub.nPart : 0, scoreDist: pub ? pub.scoreDist : null }, draw), sum.nextSibling);
           rows.forEach(function (r) { card.appendChild(r); });
           host.appendChild(card);
+          }
+          draw();
         });
       });
     }

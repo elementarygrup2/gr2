@@ -258,7 +258,9 @@
       var rates = data.qs.map(function (q, i) { var s = res.qstats.filter(function (x) { return x.i === i; })[0]; return s ? Math.round(s.rate * 1000) / 1000 : -1; });
       var dist = []; for (var j = 0; j <= data.qs.length; j++) dist.push(0);
       res.rows.forEach(function (r) { dist[r.correct]++; });
-      db.collection('assignmentPublic').doc(a.id).set({ numQuestions: data.qs.length, rates: rates, nPart: res.rows.length, scoreDist: dist }).catch(function () {});
+      var opt = data.qs.map(function (q, i) { var s = res.qstats.filter(function (x) { return x.i === i; })[0]; return s ? s.dist : []; });
+      var avgSec = data.qs.map(function (q, i) { var s = res.qstats.filter(function (x) { return x.i === i; })[0]; return s && s.avgSpent != null ? Math.round(s.avgSpent * 10) / 10 : -1; });
+      db.collection('assignmentPublic').doc(a.id).set({ numQuestions: data.qs.length, rates: rates, opt: opt, avgSec: avgSec, nPart: res.rows.length, scoreDist: dist }).catch(function () {});
     }
 
     function renderOverview() {

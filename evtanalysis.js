@@ -279,6 +279,10 @@
         title: a.title || '', numQuestions: data.qs.length, numOptions: a.numOptions || 4,
         asked: res.qstats.map(function (s) { return s.i; }),
         questions: data.qs.map(function (q) { return { text: q.text, options: q.options, correct: q.correct }; }),
+        opt: data.qs.map(function (q, i) { var s = res.qstats.filter(function (x) { return x.i === i; })[0]; return s ? s.dist : []; }),
+        avgSec: data.qs.map(function (q, i) { var s = res.qstats.filter(function (x) { return x.i === i; })[0]; return s && s.avgSpent != null ? Math.round(s.avgSpent * 10) / 10 : -1; }),
+        limits: data.qs.map(function (q, i) { return (a.limits && a.limits[i]) || a.defaultSec || 20; }),
+        starts: data.qs.map(function (q, i) { var v = (a.qStarts || {})[i]; return typeof v === 'number' ? v : -1; }),
         rates: rates, nPart: res.rows.length, scoreDist: dist, endedAt: a.endedAt || firebase.firestore.FieldValue.serverTimestamp()
       }).catch(function () {});
     }

@@ -18,11 +18,11 @@
 
     function load() {
       db.collection('eventAnswers').where('uid', '==', me).get().then(function (qs) {
-        var by = {};
-        qs.forEach(function (d) { var x = d.data(); (by[x.eid] = by[x.eid] || {})[x.q] = x.pick; });
+        var by = {}, byAt = {};
+        qs.forEach(function (d) { var x = d.data({ serverTimestamps: 'estimate' }); (by[x.eid] = by[x.eid] || {})[x.q] = x.pick; (byAt[x.eid] = byAt[x.eid] || {})[x.q] = tsMs(x.at); });
         var ids = Object.keys(by);
         return Promise.all(ids.map(function (id) {
-          return db.collection('eventPublic').doc(id).get().then(function (s) { return s.exists ? { id: id, pub: s.data({ serverTimestamps: 'estimate' }), mine: by[id] } : null; }).catch(function () { return null; });
+          return db.collection('eventPublic').doc(id).get().then(function (s) { return s.exists ? { id: id, pub: s.data({ serverTimestamps: 'estimate' }), mine: by[id], at: byAt[id] || {} } : null; }).catch(function () { return null; });
         }));
       }).then(function (arr) {
         list = arr.filter(Boolean);
@@ -85,6 +85,19 @@
         cells.push(['%' + Math.min(100, pr), 'Katılanların bu kadarından iyisin']);
       }
       c.appendChild(GR2.ana.statGrid(cells));
+      // Kişisel analiz
+      var dq = (pub.asked || []).map(function (i) {
+        var q = pub.questions[i], st = pub.starts && pub.starts[i] > 0 ? pub.starts[i] : null, at = x.at && x.at[i];
+        var lim = (pub.limits && pub.limits[i]) || 0, my = st && at ? Math.max(0, (at - st) / 1000) : -1;
+        return {
+          i: i, text: q.text, options: q.options, correct: q.correct, pick: typeof x.mine[i] === 'number' ? x.mine[i] : -1,
+          rate: pub.rates && typeof pub.rates[i] === 'number' ? pub.rates[i] : -1,
+          opt: pub.opt && pub.opt[i] && pub.opt[i].length ? pub.opt[i] : null,
+          avgSec: pub.avgSec && typeof pub.avgSec[i] === 'number' ? pub.avgSec[i] : -1,
+          mySec: my >= 0 && (!lim || my <= lim + 2) ? my : -1
+        };
+      });
+      if (GR2.myAna) c.appendChild(GR2.myAna.buttons(host, { title: pub.title, qs: dq, nPart: pub.nPart || 0, scoreDist: pub.scoreDist || null }, function () { renderOne(x); }));
       (pub.asked || []).forEach(function (i) {
         var q = pub.questions[i], pick = x.mine[i], ok = pick === q.correct;
         var qc = el('div', 'sd-q ' + (ok ? 'ok' : 'bad'));
