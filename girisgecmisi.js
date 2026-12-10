@@ -70,7 +70,22 @@
       show();
     });
     var imp = btn('btn', 'İçe aktar', doImport); imp.disabled = true;
-    card.appendChild(go); card.appendChild(imp); card.appendChild(msg); card.appendChild(prev);
+    var del = btn('btn ghost', '🗑 Aktarılanları sil', function () {
+      GR2.confirm({ title: 'Aktarılanlar silinsin mi?', text: 'Firebase tablosundan içe aktarılan tüm giriş tarihleri silinir. Öğrencilerin sitede gerçekten girerek oluşan kayıtlarına dokunulmaz.', ok: 'Sil', cancel: 'Vazgeç', danger: true }).then(function (y) {
+        if (!y) return;
+        del.disabled = true; msg.classList.remove('okmsg'); msg.textContent = 'Siliniyor…';
+        db.collection('presence').where('imp', '==', true).get().then(function (qs) {
+          var refs = []; qs.forEach(function (d) { refs.push(d.ref); });
+          var p = Promise.resolve();
+          for (var i = 0; i < refs.length; i += 400) (function (ch) {
+            p = p.then(function () { var b = db.batch(); ch.forEach(function (r) { b.delete(r); }); return b.commit(); });
+          })(refs.slice(i, i + 400));
+          return p.then(function () { if (GR2.presence) { GR2.presence.at = 0; GR2.presence.p = null; } msg.classList.add('okmsg'); msg.textContent = refs.length + ' aktarılmış kayıt silindi.'; ctx.toast(refs.length + ' kayıt silindi.'); });
+        }).catch(function (e) { msg.classList.remove('okmsg'); msg.textContent = (e && e.code === 'permission-denied') ? 'Erişim reddedildi: güncel firestore.rules yayınlandı mı?' : 'Silinemedi.'; })
+          .then(function () { del.disabled = false; });
+      });
+    });
+    card.appendChild(go); card.appendChild(imp); card.appendChild(del); card.appendChild(msg); card.appendChild(prev);
     host.appendChild(card);
 
     function show() {
