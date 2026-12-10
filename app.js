@@ -133,6 +133,18 @@
     // Başarılıysa yönlendirmeyi onAuthStateChanged yapar.
   }
 
+  // Enter: kullanıcı adından sonra şifre kutusuna geç (formu göndermesin)
+  function enterNext(from, to) {
+    from.addEventListener('keydown', function (e) {
+      if (e.key !== 'Enter' && e.keyCode !== 13) return;
+      e.preventDefault();
+      to.focus();
+    });
+  }
+  enterNext(nameInput, noInput);
+  enterNext($('#tUser'), $('#tPass'));
+  enterNext($('#pwNew'), $('#pwNew2'));
+
   studentForm.addEventListener('submit', function (e) {
     e.preventDefault();
     var u = nameInput.value, p = noInput.value;
