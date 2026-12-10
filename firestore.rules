@@ -363,7 +363,8 @@ service cloud.firestore {
     match /notifs/{nid} {
       allow read: if signedIn() && resource.data.to == request.auth.uid;
       allow create: if signedIn()
-        && request.resource.data.keys().hasOnly(['to', 'from', 'kind', 'ref', 'text', 'at', 'read'])
+        && request.resource.data.keys().hasOnly(['to', 'from', 'kind', 'ref', 'rid', 'text', 'at', 'read'])
+        && (!('rid' in request.resource.data) || request.resource.data.rid is string)
         && request.resource.data.from == request.auth.uid
         && request.resource.data.to is string
         && request.resource.data.to != request.auth.uid

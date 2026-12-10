@@ -12,22 +12,22 @@
     var loginName = fu && fu.email ? fu.email.replace(/@.*$/, '') : '';
 
     var card = el('div', 'card acct');
-    card.appendChild(el('h2', 'neon-italic y', 'Hesabım'));
 
-    var top = el('div', 'acct-top');
-    top.appendChild(GR2.avatar(u.uid, u.ad, 's120 zoom'));
-    var who = el('div', 'acct-who');
-    who.appendChild(el('div', 'acct-name', u.ad || '—'));
-    who.appendChild(el('div', 'mut', u.dev ? 'Öğretmen · Geliştirici' : (isT ? 'Öğretmen' : 'Öğrenci')));
-    top.appendChild(who);
+    var top = el('div', 'acct-hero');
+    var avw = el('div', 'acct-avw');
+    avw.appendChild(GR2.avatar(u.uid, u.ad, 's120 zoom'));
+    top.appendChild(avw);
+    top.appendChild(el('div', 'acct-name', u.ad || '—'));
+    top.appendChild(el('span', 'acct-role', u.dev ? '⚡ Geliştirici' : (isT ? '🎓 Öğretmen' : '🎒 Öğrenci')));
     card.appendChild(top);
 
     // ---- Profil fotoğrafı ----
     var pbox = el('div', 'acct-photo');
     var file = document.createElement('input');
     file.type = 'file'; file.accept = 'image/*'; file.hidden = true;
-    var addB = el('button', 'btn', ''); addB.type = 'button';
-    var delB = el('button', 'btn ghost', 'Fotoğrafı kaldır'); delB.type = 'button';
+    var addB = el('button', 'pill', ''); addB.type = 'button';
+    var delB = el('button', 'pill ghost', '🗑 Kaldır'); delB.type = 'button';
+    var prow = el('div', 'acct-prow'); prow.appendChild(addB); prow.appendChild(delB);
     var pmsg = el('p', 'err', ''); pmsg.setAttribute('role', 'alert');
     function paint() {
       var has = !!GR2.photos.get(u.uid);
@@ -58,12 +58,13 @@
           .then(function () { if (alive) delB.disabled = false; });
       });
     });
-    pbox.appendChild(addB); pbox.appendChild(delB); pbox.appendChild(file); pbox.appendChild(pmsg);
-    pbox.appendChild(el('p', 'hint', 'Fotoğrafını sınıftaki herkes görür (sohbette, sıralamalarda, analizlerde). İstediğin zaman kaldırabilirsin.'));
+    pbox.appendChild(prow); pbox.appendChild(file); pbox.appendChild(pmsg);
+    pbox.appendChild(el('p', 'hint acct-hint', 'Fotoğrafını sınıftaki herkes görür. İstediğin zaman kaldırabilirsin.'));
     card.appendChild(pbox);
 
     var info = el('div', 'acct-info');
-    var r1 = el('div', 'acct-row'); r1.appendChild(el('span', 'k', 'Kullanıcı adı')); var v1 = el('b', 'v', loginName || '—'); r1.appendChild(v1); info.appendChild(r1);
+    var pwHead = null;
+    var r1 = el('div', 'acct-row'); r1.appendChild(el('span', 'k', '👤 Kullanıcı adı')); var v1 = el('b', 'v', loginName || '—'); r1.appendChild(v1); info.appendChild(r1);
     card.appendChild(info);
     // kayıtlı giriş adını (Türkçe harfli) belgeden oku
     db.collection('users').doc(u.uid).get().then(function (d) {
@@ -74,7 +75,7 @@
     // ---- Şifre değiştir ----
     var form = el('form', 'acct-form');
     form.setAttribute('autocomplete', 'off');
-    form.appendChild(el('h3', 'sec-title', 'Şifre değiştir'));
+    form.appendChild(el('h3', 'sec-title', '🔒 Şifre değiştir'));
     function field(label, id, ph) {
       var f = el('div', 'field');
       var l = el('label', '', label); l.setAttribute('for', id);
@@ -151,7 +152,7 @@
     } else ver.textContent = 'Site sürümü: 20261209 · Fotoğraf yok';
     // ---- İpuçları + geliştiriciye ulaş ----
     var tips = el('div', 'acct-tips');
-    tips.appendChild(el('h3', 'sec-title', 'Güvenlik ipuçları'));
+    tips.appendChild(el('h3', 'sec-title', '🛡 Güvenlik ipuçları'));
     ['Şifreni kimseyle paylaşma.', 'Ortak bir cihaz kullandıysan işin bitince mutlaka çıkış yap.', 'Şifreni düzenli olarak değiştir.'].forEach(function (t) { tips.appendChild(el('div', 'tip', '✔ ' + t)); });
     card.appendChild(tips);
     GR2.notify.loadDirectory(db).then(function (a) {

@@ -732,3 +732,24 @@ button,.btn,.sbtn,.fchip,.crow,.mp-item{touch-action:manipulation}
 .deep-opt{font-size:.88rem;margin-top:4px;color:var(--mut)}
 .deep-type{display:flex;align-items:center;gap:10px;font-size:1.1rem;margin:6px 0 10px}
 .deep-type .dt-e{font-size:1.8rem}
+/* --- Hesabım (modern) --- */
+.acct{padding:0;overflow:hidden}
+.acct > *{margin-left:16px;margin-right:16px}
+.acct-hero{margin:0!important;padding:26px 16px 18px;display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;background:radial-gradient(120% 90% at 50% 0%,rgba(255,225,77,.16),rgba(255,92,92,.10) 55%,transparent 100%);border-bottom:1px solid var(--line)}
+.acct-avw{padding:4px;border-radius:50%;background:linear-gradient(135deg,var(--y),var(--r));box-shadow:0 0 28px rgba(255,92,92,.35)}
+.acct-avw .pav.s120{width:104px;height:104px;font-size:2.4rem;border:3px solid #14101e}
+.acct-hero .acct-name{font-size:1.3rem;font-weight:800}
+.acct-role{font-size:.8rem;font-weight:700;padding:4px 12px;border-radius:999px;border:1px solid var(--y);color:var(--y);background:rgba(255,225,77,.08)}
+.acct-photo{margin-top:14px!important;margin-bottom:6px!important;gap:6px;justify-items:center}
+.acct-prow{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.pill{font:inherit;font-size:.82rem;font-weight:700;border:0;cursor:pointer;color:#1a0a0e;padding:7px 14px;border-radius:999px;background:linear-gradient(90deg,var(--y),#ff9a3d);width:auto;margin:0}
+.pill.ghost{background:transparent;color:var(--txt);border:1px solid var(--line);font-weight:600}
+.pill:disabled{opacity:.55;cursor:wait}
+.acct-hint{font-size:.76rem;text-align:center;margin:0}
+.acct .sec-title{font-size:.95rem;margin:18px 0 8px}
+.acct-form{padding:12px;border-radius:16px;background:rgba(255,255,255,.04);border:1px solid var(--line);margin-top:6px!important}
+.acct-form .sec-title{margin-top:2px}
+.acct-tips{padding:12px;border-radius:16px;background:rgba(255,255,255,.03);border:1px solid var(--line)}
+.acct > .btn.ghost{width:calc(100% - 32px)}
+.acct > p.muted{text-align:center}
+.acct{padding-bottom:16px}

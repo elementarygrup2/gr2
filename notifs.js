@@ -23,12 +23,14 @@
   };
 
   // Başkasına bildirim bırak (hata olursa sessizce geç; asıl işlem bozulmasın)
-  B.send = function (db, from, to, kind, ref, text) {
+  B.send = function (db, from, to, kind, ref, text, rid) {
     if (!to || to === from) return Promise.resolve();
-    return db.collection('notifs').add({
+    var d = {
       to: to, from: from, kind: kind, ref: String(ref || ''), text: String(text || '').slice(0, 140),
       at: firebase.firestore.FieldValue.serverTimestamp(), read: false
-    }).catch(function (e) { console.warn('Bildirim bırakılamadı', e); });
+    };
+    if (rid) d.rid = String(rid);
+    return db.collection('notifs').add(d).catch(function (e) { console.warn('Bildirim bırakılamadı', e); });
   };
 
   B.start = function (ctx) {
@@ -40,6 +42,7 @@
     btn.onclick = function (e) {
       e.stopPropagation();
       var mp = $('mailPanel'); if (mp) mp.hidden = true;
+      B.checked = {}; if (panel.hidden) validate(B.items.slice());
       panel.hidden = !panel.hidden; render();
     };
     panel.onclick = function (e) { e.stopPropagation(); };
@@ -53,15 +56,42 @@
         if (x.read && x.ms < lim) old.push(d.ref); else a.push(x);
       });
       a.sort(function (p, q) { return q.ms - p.ms; });
-      B.items = a;
+      B.items = a.filter(function (n) { return !B.dead[n.id]; });
+      validate(a);
       old.slice(0, 20).forEach(function (r) { r.delete().catch(function () {}); });   // 14 günden eski okunmuşları temizle
       render();
     }, function () {});
   };
 
+  // Silinen gönderi/yanıt/rapor/eleştiriye ait bildirimleri gizle ve sil (alıcı silebilir)
+  B.dead = {}; B.checked = {};
+  function exists(db, col, id) {
+    return db.collection(col).doc(id).get().then(function (d) { return d.exists && !(d.data() || {}).deleted; }, function () { return true; });
+  }
+  function validate(list) {
+    var ctx = B.ctx; if (!ctx) return;
+    var db = ctx.db;
+    list.forEach(function (n) {
+      var k = n.id + '|' + (n.ref || '') + '|' + (n.rid || '');
+      if (B.checked[k] || B.dead[n.id] || !n.ref) return;
+      B.checked[k] = 1;
+      var jobs = [];
+      if (n.kind === 'rapor') jobs.push(exists(db, 'reports', n.ref));
+      else if (n.kind === 'elestiri') jobs.push(exists(db, 'feedback', n.ref));
+      else { jobs.push(exists(db, 'posts', n.ref)); if (n.rid) jobs.push(exists(db, 'replies', n.rid)); }
+      Promise.all(jobs).then(function (r) {
+        if (r.every(Boolean) || !B.ctx) return;
+        B.dead[n.id] = 1;
+        B.items = B.items.filter(function (x) { return x.id !== n.id; });
+        db.collection('notifs').doc(n.id).delete().catch(function () {});
+        render();
+      });
+    });
+  }
+
   B.stop = function () {
     if (B.stop1) { try { B.stop1(); } catch (e) {} B.stop1 = null; }
-    B.items = []; B.ctx = null; B.dir = {}; B.ready = false;
+    B.items = []; B.dead = {}; B.checked = {}; B.ctx = null; B.dir = {}; B.ready = false;
     if (B.docClick) { document.removeEventListener('click', B.docClick); B.docClick = null; }
     var b = $('bellBtn'), p = $('bellPanel');
     if (b) { b.hidden = true; b.onclick = null; var d = b.querySelector('.udot'); if (d) d.remove(); }

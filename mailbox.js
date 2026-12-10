@@ -64,6 +64,7 @@
     var d = M.dir[key] || {};
     GR2.pendingChat = { key: key, name: nameOf(key), staff: d.staff || '', teacher: d.staff === 'Öğretmen', seenKey: key };
     $('mailPanel').hidden = true;
+    GR2.openChatsTab = true;
     if (GR2.goPanel) GR2.goPanel('sohbet');
   }
 
@@ -82,7 +83,7 @@
     var h = el('div', 'mp-head');
     h.appendChild(el('b', '', 'Mesajlar'));
     var nw = el('button', 'sbtn', '✏️ Yeni mesaj'); nw.type = 'button';
-    nw.onclick = function () { panel.hidden = true; if (GR2.goPanel) GR2.goPanel('sohbet'); };
+    nw.onclick = function () { panel.hidden = true; GR2.openChatsTab = true; if (GR2.goPanel) GR2.goPanel('sohbet'); };
     h.appendChild(nw);
     var x = el('button', 'sbtn', '✕'); x.type = 'button'; x.setAttribute('aria-label', 'Kapat'); x.onclick = function () { panel.hidden = true; };
     h.appendChild(x); panel.appendChild(h);

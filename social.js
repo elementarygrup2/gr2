@@ -403,7 +403,7 @@
         b.update(db.collection('posts').doc(p.id), { rc: firebase.firestore.FieldValue.increment(1) });
         b.commit().then(function () {
           var told = {};
-          function tell(u, k) { if (u && u !== me && !told[u] && GR2.notifs) { told[u] = 1; GR2.notifs.send(db, me, u, k, p.id, text); } }
+          function tell(u, k) { if (u && u !== me && !told[u] && GR2.notifs) { told[u] = 1; GR2.notifs.send(db, me, u, k, p.id, text, rref.id); } }
           Object.keys(tg).forEach(function (u) { tell(u, 'etiket'); });
           tell(p.from, p.kind === 'question' ? 'cevap-geldi' : 'yanit');
           replyTa.value = ''; tag.clear();
@@ -424,17 +424,18 @@
     };
   };
 
-  // ---------- Sosyal: alt çubuk (solda Gönderiler, sağda Sohbetler) ----------
+  // ---------- Sosyal: alt çubuk (solda Sohbetler, sağda Gönderiler) ----------
   GR2.panels['sohbet'] = function (host, ctx) {
     var tab = GR2.socialTab || 'posts', child = null, alive = true, unsub = null;
-    if (GR2.pendingChat) tab = 'chats'; else if (GR2.pendingPost) tab = 'posts';
+    if (GR2.pendingChat || GR2.openChatsTab) tab = 'chats'; else if (GR2.pendingPost) tab = 'posts';
+    GR2.openChatsTab = false;
     var body = el('div', 'soc-body');
     var nav = el('nav', 'soc-nav'); nav.setAttribute('aria-label', 'Sosyal bölümler');
     var bp = btn('soc-tab', '', function () { mount('posts'); });
     var bc = btn('soc-tab', '', function () { mount('chats'); });
     bp.appendChild(el('span', 'ti', '📝')); bp.appendChild(el('span', 'tl', 'Gönderiler'));
     bc.appendChild(el('span', 'ti', '💬')); bc.appendChild(el('span', 'tl', 'Sohbetler'));
-    nav.appendChild(bp); nav.appendChild(bc);
+    nav.appendChild(bc); nav.appendChild(bp);
     host.appendChild(body); host.appendChild(nav);
 
     function paint() {
