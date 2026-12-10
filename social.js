@@ -426,9 +426,10 @@
 
   // ---------- Sosyal: alt çubuk (solda Sohbetler, sağda Gönderiler) ----------
   GR2.panels['sohbet'] = function (host, ctx) {
-    var tab = GR2.socialTab || 'posts', child = null, alive = true, unsub = null;
+    var tab = 'chats', child = null, alive = true, unsub = null;
     if (GR2.pendingChat || GR2.openChatsTab) tab = 'chats'; else if (GR2.pendingPost) tab = 'posts';
     GR2.openChatsTab = false;
+    var hint = null;
     var body = el('div', 'soc-body');
     var nav = el('nav', 'soc-nav'); nav.setAttribute('aria-label', 'Sosyal bölümler');
     var bp = btn('soc-tab', '', function () { mount('posts'); });
@@ -437,7 +438,6 @@
     bc.appendChild(el('span', 'ti', '💬')); bc.appendChild(el('span', 'tl', 'Sohbetler'));
     nav.appendChild(bc); nav.appendChild(bp);
     host.appendChild(body); host.appendChild(nav);
-
     function paint() {
       bp.classList.toggle('on', tab === 'posts'); bc.classList.toggle('on', tab === 'chats');
       bp.setAttribute('aria-current', tab === 'posts' ? 'page' : 'false'); bc.setAttribute('aria-current', tab === 'chats' ? 'page' : 'false');
@@ -448,12 +448,22 @@
     function mount(t) {
       if (child && child.destroy) { try { child.destroy(); } catch (e) {} }
       tab = t; GR2.socialTab = t;
+      if (hint) { hint.remove(); hint = null; }
       body.innerHTML = '';
       child = (t === 'posts' ? GR2.postsPanel : GR2.chatPanel)(body, ctx);
       paint(); window.scrollTo(0, 0);
     }
     unsub = N.subscribe(function () { if (alive) paint(); });
     mount(tab);
+    // Sohbetler açılınca kısa süre görünen ipucu: sağ alttaki Gönderiler sekmesine yönlendirir
+        if (tab === 'chats' && !GR2.pendingChat) {
+      hint = btn('soc-hint', '', function () { if (hint) { hint.remove(); hint = null; } mount('posts'); });
+      hint.appendChild(el('span', '', 'Gönderilere de göz atmak ister misin?'));
+      hint.appendChild(el('b', '', '👇'));
+      host.appendChild(hint);
+      setTimeout(function () { if (hint) { hint.remove(); hint = null; } }, 9000);
+    }
+
     return {
       destroy: function () { alive = false; if (unsub) unsub(); if (child && child.destroy) child.destroy(); },
       // menüden "Sosyal"e tekrar basınca: açık sohbet/gönderiden çık, listeye dön

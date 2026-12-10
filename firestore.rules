@@ -126,6 +126,11 @@ service cloud.firestore {
       allow read, write: if isTeacher();
     }
     // Biten etkinliğin öğrenciye açık özeti (sorular, doğru cevap, sınıf istatistiği). Sadece öğretmen yazar.
+    // Ödev sınıf istatistiği (öğrencinin geçmiş ödev ekranı): herkes okur, sadece öğretmen yazar
+    match /assignmentPublic/{id} {
+      allow read: if signedIn();
+      allow write: if isTeacher();
+    }
     match /eventPublic/{id} {
       allow read: if signedIn();
       allow write: if isTeacher();
@@ -364,7 +369,6 @@ service cloud.firestore {
       allow read: if signedIn() && resource.data.to == request.auth.uid;
       allow create: if signedIn()
         && request.resource.data.keys().hasOnly(['to', 'from', 'kind', 'ref', 'rid', 'text', 'at', 'read'])
-        && (!('rid' in request.resource.data) || request.resource.data.rid is string)
         && request.resource.data.from == request.auth.uid
         && request.resource.data.to is string
         && request.resource.data.to != request.auth.uid

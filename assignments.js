@@ -584,8 +584,42 @@
       lastSig = signature();
       if (!(gotA && gotT)) card.appendChild(el('div', 'empty', 'Yükleniyor…'));
       else if (!arr.length && !listErr) card.appendChild(el('div', 'empty', 'Henüz yayınlanmış bir ödev yok.'));
-      arr.forEach(function (a) { card.appendChild(assignCard(a)); });
+      var now0 = GR2.now(), act = [], old = [];
+      arr.forEach(function (a) {
+        var s0 = stateOf(a, attempts[a.id], now0);
+        (s0 === 'results' || s0 === 'absent' || s0 === 'closed' ? old : act).push(a);
+      });
+      if (gotA && gotT && arr.length && !act.length) card.appendChild(el('div', 'empty', 'Şu an aktif bir ödevin yok.'));
+      act.forEach(function (a) { card.appendChild(assignCard(a)); });
       host.appendChild(card);
+      if (gotA && gotT && old.length) {
+        var hc = el('div', 'card');
+        hc.appendChild(el('h2', 'neon-italic y', 'Geçmiş Ödevlerim'));
+        hc.appendChild(el('p', 'desc', 'Süresi bitmiş ödevlerin. Sonucu yayınlananlara dokununca sorularını, işaretlediğin ve doğru şıkları görürsün.'));
+        var tot = 0, totN = 0, cnt = 0;
+        old.forEach(function (a) { var p = pastScore[a.id]; if (p) { tot += p.ok; totN += p.n; cnt++; } });
+        if (cnt) hc.appendChild(GR2.ana.statGrid([[String(cnt), 'Sonucu görülen ödev'], [totN ? '%' + Math.round(tot / totN * 100) : '—', 'Genel doğru oranın']]));
+        old.forEach(function (a) { hc.appendChild(assignCard(a)); });
+        host.appendChild(hc);
+        loadPastScores(old);
+      }
+    }
+
+    // Geçmiş ödev puanları (cevaplar yayınlanmışsa anahtar okunur, puan hesaplanır)
+    var pastScore = {}, pastReq = {};
+    function loadPastScores(old) {
+      old.forEach(function (a) {
+        var t = attempts[a.id];
+        if (!t || !a.answersPublished || pastReq[a.id]) return;
+        pastReq[a.id] = true;
+        db.collection('assignmentKeys').doc(a.id).get().then(function (s) {
+          var key = s.exists ? (s.data().correct || []) : [];
+          var ans = normArr(t.answers, a.numQuestions, -1), ok = 0;
+          for (var i = 0; i < a.numQuestions; i++) if (ans[i] >= 0 && ans[i] === key[i]) ok++;
+          pastScore[a.id] = { ok: ok, n: a.numQuestions };
+          if (alive && view === 'list') renderList();
+        }).catch(function () { pastReq[a.id] = false; });
+      });
     }
 
     function assignCard(a) {
@@ -593,9 +627,9 @@
       var c = el('div', 'acard st-' + st);
       var top = el('div', 'arow-title');
       top.appendChild(el('span', '', a.title));
-      top.appendChild(el('span', 'bdg st-' + st, BADGE[st]));
+      top.appendChild(el('span', 'bdg st-' + st, (st === 'results' && pastScore[a.id]) ? pastScore[a.id].ok + ' / ' + pastScore[a.id].n : BADGE[st]));
       c.appendChild(top);
-      c.appendChild(el('div', 'arow-meta', a.numQuestions + ' soru · ' + a.durationMin + ' dakika'));
+      c.appendChild(el('div', 'arow-meta', a.numQuestions + ' soru · ' + a.durationMin + ' dakika' + (st === 'results' || st === 'closed' || st === 'absent' ? ' · ' + GR2.fmtKktc(a.deadlineMs).slice(0, 10) : '')));
 
       var info = el('div', 'a-info'), action = null;
       if (st === 'open') {
@@ -917,9 +951,10 @@
       guard(b, function () {
         return Promise.all([
           loadQuestions(a),
-          db.collection('assignmentKeys').doc(a.id).get()
+          db.collection('assignmentKeys').doc(a.id).get(),
+          db.collection('assignmentPublic').doc(a.id).get().then(function (s) { return s.exists ? s.data() : null; }).catch(function () { return null; })
         ]).then(function (r) {
-          var qs = r[0], key = r[1].exists ? (r[1].data().correct || []) : [];
+          var qs = r[0], key = r[1].exists ? (r[1].data().correct || []) : [], pub = r[2];
           view = 'result';
           window.scrollTo(0, 0);
           host.innerHTML = '';
@@ -945,17 +980,19 @@
             row.appendChild(el('div', 'res-q', q.text));
             var opts = el('div', 'sd-opts');
             q.options.forEach(function (o, j) {
-              var mine = j === answers[i];
-              var orow = el('div', 'sd-opt' + (mine ? ' pick' : ''));
+              var mine = j === answers[i], right = j === key[i];
+              var orow = el('div', 'sd-opt' + (mine ? ' pick' : '') + (right ? ' right' : ''));
               var bub = el('span', 'bubble sm');
               bub.appendChild(el('b', '', LET[j]));
               if (mine) GR2.pencil(bub, i * 17 + j + 3, false);
               orow.appendChild(bub);
               orow.appendChild(el('span', 'opt-text', o));
-              if (mine) orow.appendChild(el('span', 'tag', 'İşaretlediğin'));
+              if (mine) orow.appendChild(el('span', 'tag', ok ? 'Senin cevabın ✔' : 'Senin cevabın ✖'));
+              if (right && !mine) orow.appendChild(el('span', 'tag right-tag', '✔ Doğru cevap'));
               opts.appendChild(orow);
             });
             row.appendChild(opts);
+            if (pub && pub.rates && typeof pub.rates[i] === 'number' && pub.rates[i] >= 0) row.appendChild(el('div', 'sd-note', 'Sınıfın %' + Math.round(pub.rates[i] * 100) + '\'i bu soruyu doğru yaptı.'));
             if (answers[i] < 0) row.appendChild(el('div', 'res-a', 'Bu soruyu işaretlemedin.'));
             rows.push(row);
           });
@@ -963,6 +1000,11 @@
           sum.appendChild(el('span', 'res-big', okCount + ' / ' + qs.length));
           sum.appendChild(el('span', '', 'doğru · ' + (qs.length - okCount) + ' yanlış'));
           card.appendChild(sum);
+          if (pub && pub.scoreDist && pub.nPart > 1) {
+            var below = 0, same = 0; pub.scoreDist.forEach(function (cnt, v) { if (v < okCount) below += cnt; else if (v === okCount) same += cnt; });
+            var pr = Math.round((below + Math.max(0, same - 1) / 2) / Math.max(1, pub.nPart - 1) * 100);
+            card.appendChild(GR2.ana.statGrid([['%' + Math.min(100, pr), 'Katılanların bu kadarından iyisin'], [String(pub.nPart), 'Katılan öğrenci']]));
+          }
           rows.forEach(function (r) { card.appendChild(r); });
           host.appendChild(card);
         });

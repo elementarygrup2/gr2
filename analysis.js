@@ -249,11 +249,24 @@
       A.csv(A.fname(a.title) + '-odev-analizi.csv', hdr, lines);
     }
 
+    // Öğrencinin "Geçmiş Ödevlerim" ekranı için sınıf istatistiği (cevaplar yayınlanınca)
+    var syncedP = {};
+    function syncPublic(a, res) {
+      var key = a.id + ':' + res.rows.length;
+      if (!a.answersPublished || syncedP[key] || !data || !data.qs.length) return;
+      syncedP[key] = true;
+      var rates = data.qs.map(function (q, i) { var s = res.qstats.filter(function (x) { return x.i === i; })[0]; return s ? Math.round(s.rate * 1000) / 1000 : -1; });
+      var dist = []; for (var j = 0; j <= data.qs.length; j++) dist.push(0);
+      res.rows.forEach(function (r) { dist[r.correct]++; });
+      db.collection('assignmentPublic').doc(a.id).set({ numQuestions: data.qs.length, rates: rates, nPart: res.rows.length, scoreDist: dist }).catch(function () {});
+    }
+
     function renderOverview() {
       view = 'overview';
       var a = curA();
       if (!a) { renderPick(); return; }
       var res = compute(), now = GR2.now(), n = a.numQuestions, rows = res.rows;
+      syncPublic(a, res);
       var c = newCard();
       var rf = btn('sbtn', '↻ Yenile', function () { refresh(renderOverview); });
       c.appendChild(topBar('← Ödevler', function () { selId = null; data = null; renderPick(); }, a.title,
@@ -330,7 +343,7 @@
               db.collection('assignments').doc(a.id).update({
                 answersPublished: true,
                 answersPublishedAt: firebase.firestore.FieldValue.serverTimestamp()
-              }).then(function () { ctx.toast('Cevaplar yayınlandı.'); })
+              }).then(function () { ctx.toast('Cevaplar yayınlandı.'); try { var a2 = curA(); a2.answersPublished = true; syncPublic(a2, compute()); } catch (e) {} })
                 .catch(function (e) { pb.disabled = false; ctx.toast('Yayınlanamadı: ' + (isPerm(e) ? 'erişim reddedildi' : errCode(e))); });
             });
           });
