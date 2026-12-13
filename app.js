@@ -17,7 +17,14 @@
   }
 
   var VIEWS = ['boot', 'loginView', 'pwView', 'appView'];
+  // Açılış (Welcome) animasyonu en az bu kadar görünsün
+  var MIN_BOOT = 3200, bootAt = Date.now(), bootTimer = null;
   function show(id) {
+    var bt = $('#boot');
+    if (id !== 'boot' && bt && !bt.hidden) {
+      var wait = MIN_BOOT - (Date.now() - bootAt);
+      if (wait > 0) { clearTimeout(bootTimer); bootTimer = setTimeout(function () { show(id); }, wait); return; }
+    }
     VIEWS.forEach(function (v) { $('#' + v).hidden = (v !== id); });
     window.scrollTo(0, 0);
   }
