@@ -4,6 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#07060d">
+<link rel="manifest" href="manifest.json?v=20261212">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=20261212">
+<link rel="icon" type="image/png" href="icon-192.png?v=20261212">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="GR2">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>GR2 · Lefke Avrupa Üniversitesi</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -40,6 +47,13 @@
         <span class="ico">👩‍🏫</span><span>Öğretmen Girişi</span>
       </button>
     </div>
+    <details id="a2hs" class="a2hs" hidden>
+    <summary>📲 Uygulama gibi kullan (ana ekrana ekle)</summary>
+    <p><b>iPhone (Safari):</b> alttaki <b>Paylaş</b> düğmesine bas, aşağı kaydırıp <b>Ana Ekrana Ekle</b>'yi seç, <b>Ekle</b>'ye bas.</p>
+    <p><b>Android (Chrome):</b> sağ üstteki <b>⋮</b> menüsüne bas, <b>Ana ekrana ekle</b> ya da <b>Uygulamayı yükle</b>'yi seç.</p>
+    <p class="mut">Hiçbir dosya indirilmez; site ana ekranına kısayol olarak eklenir.</p>
+  </details>
+
     <p id="loginMsg" class="err login-msg" role="alert"></p>
 
     <!-- Öğrenci girişi -->
@@ -190,5 +204,13 @@
 <script src="reports.js?v=20261212"></script>
 <script src="girisgecmisi.js?v=20261212"></script>
 <script src="app.js?v=20261212"></script>
+<script>
+(function () {
+  try { if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {}); } catch (e) {}
+  var standalone = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true;
+  var box = document.getElementById('a2hs');
+  if (box && !standalone && /iphone|ipad|ipod|android/i.test(navigator.userAgent)) box.hidden = false;
+})();
+</script>
 </body>
 </html>

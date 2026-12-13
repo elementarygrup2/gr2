@@ -779,3 +779,7 @@ button,.btn,.sbtn,.fchip,.crow,.mp-item{touch-action:manipulation}
 .ma-mid{flex:1;min-width:0;display:grid;gap:5px}
 .ma-side{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:3px}
 .ma-pc{font-size:.78rem;font-weight:800;opacity:.85}
+/* --- Ana ekrana ekle yardımı --- */
+.a2hs{margin:14px auto 0;max-width:420px;padding:10px 14px;border-radius:14px;border:1px solid var(--line);background:rgba(255,255,255,.04);font-size:.85rem}
+.a2hs summary{cursor:pointer;font-weight:700;color:var(--y)}
+.a2hs p{margin:8px 0 0;line-height:1.45}
