@@ -783,3 +783,10 @@ button,.btn,.sbtn,.fchip,.crow,.mp-item{touch-action:manipulation}
 .a2hs{margin:14px auto 0;max-width:420px;padding:10px 14px;border-radius:14px;border:1px solid var(--line);background:rgba(255,255,255,.04);font-size:.85rem}
 .a2hs summary{cursor:pointer;font-weight:700;color:var(--y)}
 .a2hs p{margin:8px 0 0;line-height:1.45}
+/* iPhone'da (açık tema / otomatik karartma) renkler kesinlikle koyu kalsın */
+html,body{background:#07060d!important;color:#f5f1ff}
+.a2hs{background:#14111f!important;color:#f5f1ff!important;-webkit-text-fill-color:#f5f1ff}
+.a2hs summary{color:#ffe14d!important;-webkit-text-fill-color:#ffe14d;list-style:none}
+.a2hs summary::-webkit-details-marker{display:none}
+.a2hs p,.a2hs b{color:#f5f1ff!important;-webkit-text-fill-color:#f5f1ff}
+.a2hs .mut{color:#a49fba!important;-webkit-text-fill-color:#a49fba}
