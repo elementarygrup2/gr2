@@ -29,7 +29,11 @@
 </div>
 
 <!-- Açılışta oturum kontrol edilirken görünür -->
-<div id="boot" class="boot"><div class="boot-dot"></div><p>Yükleniyor…</p></div>
+<div id="boot" class="boot" role="status" aria-label="Yükleniyor">
+  <div class="wel" aria-hidden="true"><i style="--i:0" class="y">W</i><i style="--i:1" class="r">E</i><i style="--i:2" class="y">L</i><i style="--i:3" class="r">C</i><i style="--i:4" class="y">O</i><i style="--i:5" class="r">M</i><i style="--i:6" class="y">E</i></div>
+  <div class="wel-sub" aria-hidden="true">GR2 · Lefke Avrupa Üniversitesi</div>
+  <div class="wel-bar" aria-hidden="true"><span></span></div>
+</div>
 
 <!-- ===================== GİRİŞ EKRANI ===================== -->
 <main id="loginView" class="login" hidden>
@@ -45,7 +49,7 @@
         <span class="ico">🎓</span><span>Öğrenci Girişi</span>
       </button>
       <button class="role-btn" data-role="teacher" type="button">
-        <span class="ico">👩‍🏫</span><span>Öğretmen Girişi</span>
+        <span class="ico">🏫</span><span>Öğretmen Girişi</span>
       </button>
     </div>
     <details id="a2hs" class="a2hs" open hidden>

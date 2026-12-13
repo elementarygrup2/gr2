@@ -795,3 +795,16 @@ html,body{background:#07060d!important;color:#f5f1ff}
 .sidebar{padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}
 .main{padding-bottom:calc(clamp(18px,4vw,40px) + env(safe-area-inset-bottom))}
 .login{padding-top:calc(16px + env(safe-area-inset-top))}
+/* --- Açılış (WELCOME) animasyonu --- */
+.boot{gap:14px;color:var(--txt)}
+.wel{display:flex;justify-content:center;font-weight:800;font-style:italic;font-size:clamp(2.1rem,11vw,3.6rem);letter-spacing:.04em;line-height:1}
+.wel i{font-style:italic;display:inline-block;opacity:0;transform:translateY(18px) scale(.7);animation:welIn .6s cubic-bezier(.2,.9,.3,1.3) forwards,welWave 2.4s ease-in-out 1.2s infinite;animation-delay:calc(var(--i)*.09s),calc(1.2s + var(--i)*.12s)}
+.wel i.y{color:var(--y);text-shadow:0 0 12px var(--y-glow),0 0 34px var(--y-glow)}
+.wel i.r{color:var(--r);text-shadow:0 0 12px var(--r-glow),0 0 34px var(--r-glow)}
+@keyframes welIn{to{opacity:1;transform:none}}
+@keyframes welWave{0%,100%{transform:translateY(0);filter:brightness(1)}50%{transform:translateY(-8px);filter:brightness(1.35)}}
+.wel-sub{font-size:.8rem;letter-spacing:.22em;text-transform:uppercase;color:var(--mut);opacity:0;animation:welIn .8s ease .9s forwards}
+.wel-bar{width:min(220px,60vw);height:3px;margin:6px auto 0;border-radius:3px;background:rgba(255,255,255,.08);overflow:hidden}
+.wel-bar span{display:block;width:40%;height:100%;border-radius:3px;background:linear-gradient(90deg,var(--y),var(--r));box-shadow:0 0 12px var(--r-glow);animation:welBar 1.3s ease-in-out infinite}
+@keyframes welBar{0%{transform:translateX(-110%)}100%{transform:translateX(260%)}}
+@media (prefers-reduced-motion:reduce){.wel i{animation:welIn .01s forwards;animation-delay:0s}.wel-bar span{animation:none;width:100%}}
