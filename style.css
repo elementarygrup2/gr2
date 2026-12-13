@@ -790,3 +790,8 @@ html,body{background:#07060d!important;color:#f5f1ff}
 .a2hs summary::-webkit-details-marker{display:none}
 .a2hs p,.a2hs b{color:#f5f1ff!important;-webkit-text-fill-color:#f5f1ff}
 .a2hs .mut{color:#a49fba!important;-webkit-text-fill-color:#a49fba}
+/* Ana ekran uygulaması (çentik / durum çubuğu / alt çizgi) güvenli alanlar */
+.topbar{padding-top:calc(10px + env(safe-area-inset-top));padding-left:calc(14px + env(safe-area-inset-left));padding-right:calc(14px + env(safe-area-inset-right))}
+.sidebar{padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}
+.main{padding-bottom:calc(clamp(18px,4vw,40px) + env(safe-area-inset-bottom))}
+.login{padding-top:calc(16px + env(safe-area-inset-top))}
