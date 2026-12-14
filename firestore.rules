@@ -394,7 +394,7 @@ service cloud.firestore {
       allow delete: if signedIn() && request.auth.uid == uid;
     }
     match /devLog/{id} {
-      allow read: if signedIn() && (resource.data.uid == request.auth.uid || isDev());
+      allow read: if signedIn() && (resource == null || resource.data.uid == request.auth.uid || isDev());
       allow create, update: if signedIn() && request.resource.data.uid == request.auth.uid
         && id == request.auth.uid + '_' + request.resource.data.did
         && request.resource.data.keys().hasOnly(['uid','did','dev','app','city','region','country','at','last']);

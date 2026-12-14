@@ -66,11 +66,11 @@
   function writeLog(first) {
     var c = S.ctx; if (!c || !S.info) return Promise.resolve();
     var ref = c.db.collection('devLog').doc(c.user.uid + '_' + S.did);
-    return ref.get().then(function (s) {
-      var base = { dev: S.info.dev, app: S.info.app, city: S.geo.city || '', region: S.geo.region || '', country: S.geo.country || '', last: serverTs() };
-      if (s.exists) return ref.update(base);
-      base.uid = c.user.uid; base.did = S.did; base.at = serverTs();
-      return ref.set(base);
+    var base = { dev: S.info.dev, app: S.info.app, city: S.geo.city || '', region: S.geo.region || '', country: S.geo.country || '', last: serverTs() };
+    // Önce güncelle; kayıt yoksa (güncelleme reddedilir/bulunamaz) yeni oluştur. Var mı diye okumaya gerek yok.
+    return ref.update(base).catch(function () {
+      var full = Object.assign({ uid: c.user.uid, did: S.did, at: serverTs() }, base);
+      return ref.set(full);
     }).catch(function (e) { console.warn('Cihaz kaydı yazılamadı', e); });
   }
 
