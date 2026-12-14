@@ -386,6 +386,20 @@ service cloud.firestore {
 
     // Profil fotoğrafları: herkes okur; herkes sadece kendi fotoğrafını koyar / kaldırır (küçük JPEG).
     // Öğretmenler ve geliştirici uygunsuz bir fotoğrafı silebilir.
+    // Güvenlik: şu an hesabı kullanan cihaz (tek aktif oturum) ve cihaz geçmişi
+    match /sessions/{uid} {
+      allow read: if signedIn() && (request.auth.uid == uid || isDev());
+      allow create, update: if signedIn() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['did','dev','city','region','country','at','seen']);
+      allow delete: if signedIn() && request.auth.uid == uid;
+    }
+    match /devLog/{id} {
+      allow read: if signedIn() && (resource.data.uid == request.auth.uid || isDev());
+      allow create, update: if signedIn() && request.resource.data.uid == request.auth.uid
+        && id == request.auth.uid + '_' + request.resource.data.did
+        && request.resource.data.keys().hasOnly(['uid','did','dev','app','city','region','country','at','last']);
+    }
+
     // Son giriş zamanı: herkes okur, herkes yalnızca kendi kaydını sunucu saatiyle yazar
     match /presence/{uid} {
       allow read: if signedIn();

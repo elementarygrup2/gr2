@@ -133,8 +133,9 @@
 
   function signIn(email, pass, form, student) {
     setBusy(form, true);
+    GR2.freshLogin = true;
     auth.signInWithEmailAndPassword(email, pass).catch(function (e) {
-      setBusy(form, false);
+      setBusy(form, false); GR2.freshLogin = false;
       fail(form, authMsg(e, student));
     });
     // Başarılıysa yönlendirmeyi onAuthStateChanged yapar.
@@ -202,7 +203,7 @@
   // ---------- Oturum yönlendirme ----------
   var routeSeq = 0;
   function forceOut(msg) { loginNotice = msg || ''; auth.signOut(); }
-  function logout() { loginNotice = ''; auth.signOut(); }
+  function logout() { loginNotice = ''; var p = GR2.security ? GR2.security.release() : null; var go = function () { auth.signOut(); }; if (p && p.then) p.then(go, go); else go(); }
 
   function route(fu) {
     var seq = ++routeSeq;
@@ -212,6 +213,7 @@
     if (GR2.notifs) GR2.notifs.stop();
     if (GR2.photos) GR2.photos.stop();
     if (GR2.presence) GR2.presence.stop();
+    if (GR2.security) GR2.security.stop();
     if (GR2.notify) GR2.notify.stop();
     if (!fu) {
       user = null; current = null; locks = {};
@@ -286,6 +288,7 @@
     }
     if (GR2.photos) GR2.photos.start(db);
     if (GR2.presence) GR2.presence.start(db, user.uid, isT());
+    if (GR2.security) { GR2.security.start({ db: db, user: user, fresh: !!GR2.freshLogin }); GR2.freshLogin = false; }
     if (GR2.mailbox) GR2.mailbox.start({ db: db, user: user, isT: isT() });
     if (GR2.notifs) GR2.notifs.start({ db: db, user: user, isT: isT() });
   }

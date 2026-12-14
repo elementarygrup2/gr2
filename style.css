@@ -811,3 +811,18 @@ html,body{background:#07060d!important;color:#f5f1ff}
 .wel-bar span{display:block;width:40%;height:100%;border-radius:3px;background:linear-gradient(90deg,var(--y),var(--r));box-shadow:0 0 12px var(--r-glow);animation:welBar 1.3s ease-in-out infinite}
 @keyframes welBar{0%{transform:translateX(-110%)}100%{transform:translateX(260%)}}
 @media (prefers-reduced-motion:reduce){.wel{animation:none}.wel-w{animation:none;clip-path:none}.wel-pen{display:none}.wel-sub{animation:none;opacity:1}.wel-bar span{animation:none;width:100%}}
+
+/* ===== Güvenlik paneli + kilit perdesi ===== */
+.sec-box{margin:14px 0}.sec-title{font-size:15px;margin:10px 0 8px;color:var(--y,#ffe600)}
+.sec-row{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;margin:6px 0;border:1px solid rgba(255,255,255,.12);border-radius:12px;background:rgba(255,255,255,.04)}
+.sec-row.active{border-color:#39ff88;box-shadow:0 0 10px rgba(57,255,136,.25)}
+.sec-ico{font-size:24px;line-height:1.2}.sec-b{min-width:0;flex:1}.sec-t{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.sec-m{font-size:12.5px;margin-top:2px}.sec-who{color:#ffe600;font-weight:700}
+.ctag{font-size:11px;padding:2px 8px;border-radius:99px;background:rgba(255,230,0,.15);color:#ffe600;border:1px solid rgba(255,230,0,.4)}
+.ctag.live{background:rgba(57,255,136,.15);color:#39ff88;border-color:rgba(57,255,136,.5)}
+.sec-g{margin:6px 0;border:1px solid rgba(255,255,255,.1);border-radius:12px;padding:6px 10px}.sec-g summary{cursor:pointer;padding:6px 0}
+.sec-ov{position:fixed;inset:0;z-index:99999;background:rgba(5,5,8,.94);display:flex;align-items:center;justify-content:center;padding:20px;backdrop-filter:blur(8px)}
+.sec-ov-card{max-width:380px;width:100%;text-align:center;display:flex;flex-direction:column;gap:12px;padding:24px;border:1px solid rgba(255,230,0,.4);border-radius:18px;background:#0d0d12;box-shadow:0 0 30px rgba(255,230,0,.15)}
+.sec-ov-ico{font-size:44px}.sec-ov-p{margin:0;font-size:14px;opacity:.85}
+.sec-ov-dev{display:flex;flex-direction:column;gap:4px;padding:10px;border-radius:12px;background:rgba(255,255,255,.06)}
+html.sec-locked,html.sec-locked body{overflow:hidden}
